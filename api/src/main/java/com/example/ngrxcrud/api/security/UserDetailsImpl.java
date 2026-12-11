@@ -6,6 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -31,8 +32,21 @@ public class UserDetailsImpl implements UserDetails {
     }
 
     public static UserDetailsImpl build(User user) {
-        List<GrantedAuthority> authorities = Collections.singletonList(
-                new SimpleGrantedAuthority("ROLE_" + user.getRole().getName().name()));
+        return build(user, Collections.emptyList());
+    }
+
+    public static UserDetailsImpl build(User user, List<String> permissions) {
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        String roleName = user.getRole() != null && user.getRole().getName() != null
+                ? user.getRole().getName().trim().toUpperCase()
+                : "USER";
+        String authority = roleName.startsWith("ROLE_") ? roleName : "ROLE_" + roleName;
+        authorities.add(new SimpleGrantedAuthority(authority));
+        for (String permission : permissions) {
+            if (permission != null && !permission.isBlank()) {
+                authorities.add(new SimpleGrantedAuthority(permission));
+            }
+        }
 
         return new UserDetailsImpl(
                 user.getId(),

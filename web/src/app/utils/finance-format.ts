@@ -100,6 +100,7 @@ export const PERIOD_PRESETS: PeriodPreset[] = [
   { id: 'lastMonth', label: 'Last month' },
   { id: '90d', label: 'Last 90 days' },
   { id: 'year', label: 'This year' },
+  { id: 'custom', label: 'Custom range' },
 ];
 
 export function periodWindow(id: string): PeriodWindow {

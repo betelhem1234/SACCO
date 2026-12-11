@@ -1,5 +1,7 @@
 package com.example.ngrxcrud.api.model;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -23,6 +25,16 @@ public class LoanType {
     private UUID id;
 
     private String name;
+
+    @Column(name = "loan_category")
+    @JsonProperty("loanCategory")
+    @JsonAlias({"loan_category", "category"})
+    private String loanCategory = "NORMAL";
+
+    @Column(name = "saving_interest_tax")
+    @JsonProperty("savingInterestTax")
+    @JsonAlias({"commissionRate", "commission_rate", "saving_interest_tax"})
+    private BigDecimal savingInterestTax = BigDecimal.ZERO;
 
     private BigDecimal requiredMonths;
     private BigDecimal requiredSavingPercentage;

@@ -1,0 +1,660 @@
+<div class="loan-request-detail-root flex flex-col h-full bg-slate-50 text-slate-800" *ngIf="request">
+  
+  <!-- Top Header Banner -->
+  <div class="px-6 py-5 flex items-center justify-between gap-4 text-white shadow-md relative z-10"
+       style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0369a1 100%);">
+    <div class="flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/10 backdrop-blur-sm border border-white/20 shadow-inner">
+        <mat-icon class="text-white">request_quote</mat-icon>
+      </div>
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h2 class="text-white font-bold text-lg m-0 tracking-tight">Loan Application Review</h2>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-white/15 text-slate-200 border border-white/20">
+            ID: {{ request.id?.slice(0, 8) }}
+          </span>
+          <!-- Lifecycle Status Badge -->
+          <span class="text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider"
+                [ngClass]="{
+                  'bg-amber-400 text-amber-950': request.status === 'PENDING',
+                  'bg-indigo-400 text-indigo-950': request.status === 'DOC_VERIFIED',
+                  'bg-purple-400 text-purple-950': request.status === 'AUDITED',
+                  'bg-emerald-400 text-emerald-950': request.status === 'APPROVED',
+                  'bg-rose-400 text-rose-950': request.status === 'REJECTED'
+                }">
+            ● {{ request.status?.replace('_', ' ') }}
+          </span>
+        </div>
+        <p class="text-xs m-0 text-slate-300 mt-0.5">
+          Applicant: <strong class="text-white">{{ borrowerMember?.fullName || dialogData?.memberName || 'Member' }}</strong>
+          <span *ngIf="borrowerMember?.idNumbe || borrowerMember?.memberid">
+            ({{ borrowerMember?.idNumbe || borrowerMember?.memberid }})
+          </span>
+          • Applied on {{ request.createdAt | date:'medium' }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center gap-2">
+      <button mat-icon-button (click)="onPrint()" matTooltip="Print Application Details" class="!text-slate-200 hover:!text-white hover:bg-white/10">
+        <mat-icon>print</mat-icon>
+      </button>
+      <button mat-icon-button (click)="close()" matTooltip="Close" class="!text-slate-200 hover:!text-white hover:bg-white/10">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Scrollable Main Content -->
+  <div class="flex-1 overflow-y-auto p-6 space-y-6 max-h-[78vh]">
+
+    <!-- Executive Metric Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      
+      <!-- Card 1: Requested Amount -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Requested Amount</span>
+          <div class="text-xl font-extrabold text-blue-700 font-mono mt-1">
+            {{ request.requestedAmount | number:'1.2-2' }} <span class="text-xs font-sans text-slate-500 font-normal">ETB</span>
+          </div>
+          <div *ngIf="request.approvedAmount" class="mt-1">
+            <span class="inline-block text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              Approved: {{ request.approvedAmount | number:'1.2-2' }} ETB
+            </span>
+          </div>
+          <span class="text-xs text-slate-500 mt-0.5 block">
+            Duration: <strong class="text-slate-700">{{ request.requestedMonths }} Months</strong>
+          </span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <mat-icon>payments</mat-icon>
+        </div>
+      </div>
+
+      <!-- Card 2: Loan Product & Interest -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Loan Product</span>
+          <div class="text-base font-bold text-slate-800 mt-1 truncate max-w-[170px]" [title]="loanType?.name || dialogData?.loanTypeName || 'Loan'">
+            {{ loanType?.name || dialogData?.loanTypeName || 'Standard Loan' }}
+          </div>
+          <span class="text-xs text-slate-500 mt-0.5 block">
+            Rate: <strong class="text-emerald-700">{{ interestRateDisplay }}</strong>
+          </span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <mat-icon>percent</mat-icon>
+        </div>
+      </div>
+
+      <!-- Card 3: Total Collateral Pledged & Coverage -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Collateral Valuation</span>
+          <div class="text-xl font-extrabold font-mono mt-1"
+               [ngClass]="isFullyCovered ? 'text-emerald-700' : 'text-amber-600'">
+            {{ totalWarrantyValue | number:'1.2-2' }} <span class="text-xs font-sans text-slate-500 font-normal">ETB</span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="px-2 py-0.2 rounded text-[11px] font-bold"
+                  [ngClass]="isFullyCovered ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
+              {{ coverageRatio }}% Coverage
+            </span>
+            <span class="text-[11px] text-slate-500">
+              ({{ parsedWarranties.length }} {{ parsedWarranties.length === 1 ? 'item' : 'items' }})
+            </span>
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             [ngClass]="isFullyCovered ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'">
+          <mat-icon>{{ isFullyCovered ? 'verified_user' : 'gpp_maybe' }}</mat-icon>
+        </div>
+      </div>
+
+      <!-- Card 4: Borrower Savings Balance -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Member Savings</span>
+          <div class="text-xl font-extrabold text-slate-800 font-mono mt-1">
+            {{ memberSavingsBalance | number:'1.2-2' }} <span class="text-xs font-sans text-slate-500 font-normal">ETB</span>
+          </div>
+          <span class="text-xs mt-0.5 block" [ngClass]="hasSavingsShortfall ? 'text-red-600 font-semibold' : 'text-slate-500'">
+            {{ loanType?.requiredSavingPercentage ? 'Req ' + loanType?.requiredSavingPercentage + '% (' + (requiredSavingsAmount | number:'1.0-0') + ' ETB)' : 'No min % set' }}
+          </span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+          <mat-icon>account_balance</mat-icon>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Middle Section: 2 Column Layout (Borrower & Loan Details) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Borrower Information Panel -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <mat-icon class="text-indigo-600 text-lg">person</mat-icon>
+          </div>
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider m-0">Borrower Information</h3>
+        </div>
+
+        <div class="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
+          <div>
+            <span class="text-slate-400 font-medium block mb-0.5">Full Name</span>
+            <span class="text-slate-800 font-semibold text-sm">{{ borrowerMember?.fullName || dialogData?.memberName || 'N/A' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-400 font-medium block mb-0.5">Member ID / National ID</span>
+            <span class="text-slate-800 font-semibold font-mono">{{ borrowerMember?.idNumbe || borrowerMember?.memberid || borrowerMember?.id?.slice(0, 8) || 'N/A' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-400 font-medium block mb-0.5">Phone Number</span>
+            <span class="text-slate-800 font-semibold">{{ borrowerPhone }}</span>
+          </div>
+          <div>
+            <span class="text-slate-400 font-medium block mb-0.5">Membership Status</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase"
+                  [ngClass]="isMemberActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'">
+              {{ isMemberActive ? 'ACTIVE' : 'INACTIVE' }}
+            </span>
+          </div>
+          <div>
+            <span class="text-slate-400 font-medium block mb-0.5">Active Savings Total</span>
+            <span class="text-emerald-700 font-bold font-mono text-sm">{{ memberSavingsBalance | number:'1.2-2' }} ETB</span>
+          </div>
+          <div>
+            <span class="text-slate-400 font-medium block mb-0.5">Active Share Capital</span>
+            <span class="text-blue-700 font-bold font-mono text-sm">{{ memberShareCapital | number:'1.2-2' }} ETB</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loan Application Details Panel -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <mat-icon class="text-blue-600 text-lg">description</mat-icon>
+            </div>
+            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider m-0">Loan Product & Purpose</h3>
+          </div>
+
+          <div class="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs mb-3">
+            <div>
+              <span class="text-slate-400 font-medium block mb-0.5">Loan Type</span>
+              <span class="text-slate-800 font-semibold">{{ loanType?.name || dialogData?.loanTypeName || 'General Loan' }}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 font-medium block mb-0.5">Repayment Term</span>
+              <span class="text-slate-800 font-semibold">{{ request.requestedMonths }} Months</span>
+            </div>
+            <div>
+              <span class="text-slate-400 font-medium block mb-0.5">Annual Interest Rate</span>
+              <span class="text-slate-800 font-semibold">{{ interestRateDisplay }}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 font-medium block mb-0.5">Application Date</span>
+              <span class="text-slate-800 font-semibold">{{ request.createdAt | date:'mediumDate' }}</span>
+            </div>
+          </div>
+
+          <!-- Stated Purpose Box -->
+          <div class="mt-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+            <span class="text-slate-400 font-bold uppercase tracking-wider block mb-1">Stated Loan Purpose:</span>
+            <p class="text-slate-700 font-medium italic m-0">
+              "{{ request.purpose || 'No specific purpose description provided by applicant.' }}"
+            </p>
+          </div>
+        </div>
+
+        <!-- Product Limits Footnote -->
+        <div *ngIf="loanType" class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Max Term: <strong>{{ maxRepaymentMonthsDisplay }}</strong></span>
+          <span>Max Amount: <strong>{{ maxAmountDisplay }}</strong></span>
+          <span>Min Savings %: <strong>{{ loanType.requiredSavingPercentage || 0 }}%</strong></span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Warranties & Collaterals Section (Full Width Focus) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      
+      <!-- Section Title & Coverage Indicator -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+            <mat-icon>shield</mat-icon>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 m-0">Attached Warranties & Collateral Details</h3>
+            <p class="text-xs text-slate-500 m-0">
+              All pledged securities, member guarantees, and collateral documentation registered for this loan request.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 self-end sm:self-center">
+          <!-- Total Value Chip -->
+          <div class="text-right">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Collateral</span>
+            <span class="text-base font-extrabold font-mono text-slate-800">
+              {{ totalWarrantyValue | number:'1.2-2' }} ETB
+            </span>
+          </div>
+
+          <!-- Coverage Badge -->
+          <div class="px-3.5 py-1.5 rounded-xl border flex items-center gap-1.5"
+               [ngClass]="isFullyCovered ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'">
+            <mat-icon class="text-sm !w-4 !h-4">{{ isFullyCovered ? 'check_circle' : 'warning' }}</mat-icon>
+            <span class="text-xs font-bold">
+              {{ isFullyCovered ? 'Fully Secured (' + coverageRatio + '%)' : 'Under-Secured (' + coverageRatio + '%)' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coverage Progress Bar -->
+      <div class="mb-6">
+        <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
+          <span>Collateral Coverage ({{ totalWarrantyValue | number:'1.0-0' }} / {{ request.requestedAmount | number:'1.0-0' }} ETB)</span>
+          <span [ngClass]="isFullyCovered ? 'text-emerald-700' : 'text-amber-600'">{{ coverageRatio }}%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-all duration-500"
+               [style.width.%]="coverageRatio > 100 ? 100 : coverageRatio"
+               [ngClass]="isFullyCovered ? 'bg-emerald-500' : 'bg-amber-500'">
+          </div>
+        </div>
+      </div>
+
+      <!-- Attached Warranties Cards Grid -->
+      <div *ngIf="parsedWarranties.length > 0; else noWarranties" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <div *ngFor="let item of parsedWarranties; let i = index"
+             class="rounded-2xl border p-4.5 transition-all hover:shadow-md flex flex-col justify-between"
+             [ngClass]="getWarrantyTypeInfo(item.warrantyType).border + ' bg-slate-50/50'">
+          
+          <div>
+            <!-- Card Header: Type Badge + Value -->
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200/70">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-white font-bold text-xs flex items-center justify-center border border-slate-300 text-slate-700 shadow-2xs">
+                  #{{ i + 1 }}
+                </span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 border"
+                      [ngClass]="getWarrantyTypeInfo(item.warrantyType).bg + ' ' + getWarrantyTypeInfo(item.warrantyType).text + ' ' + getWarrantyTypeInfo(item.warrantyType).border">
+                  <mat-icon class="text-sm !w-4 !h-4">{{ getWarrantyTypeInfo(item.warrantyType).icon }}</mat-icon>
+                  {{ getWarrantyTypeInfo(item.warrantyType).label }}
+                </span>
+              </div>
+
+              <!-- Pledged / Valuation Amount -->
+              <div class="text-right">
+                <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Pledged / Value</span>
+                <span class="text-base font-extrabold font-mono text-slate-800">
+                  {{ item.warrantyAmount | number:'1.2-2' }} <span class="text-[11px] font-sans font-normal text-slate-500">ETB</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Specific Detail Fields Based on Type -->
+            <!-- 1. SAVINGS_PLEDGE -->
+            <div *ngIf="item.warrantyType === 'SAVINGS_PLEDGE'" class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <span class="text-slate-400 block font-medium">Pledging Member</span>
+                <span class="text-slate-800 font-bold text-sm">{{ item.pledgedMemberName || 'SACCO Member' }}</span>
+              </div>
+              <div *ngIf="item.pledgedMemberAvailableSavings">
+                <span class="text-slate-400 block font-medium">Available Balance</span>
+                <span class="text-emerald-700 font-bold font-mono">{{ item.pledgedMemberAvailableSavings | number:'1.2-2' }} ETB</span>
+              </div>
+              <div *ngIf="item.relationship">
+                <span class="text-slate-400 block font-medium">Relationship</span>
+                <span class="text-slate-700 font-medium">{{ item.relationship }}</span>
+              </div>
+              <div *ngIf="item.warrantyDescription" class="col-span-2 mt-1">
+                <span class="text-slate-400 block font-medium">Terms / Remarks</span>
+                <span class="text-slate-700 italic">{{ item.warrantyDescription }}</span>
+              </div>
+            </div>
+
+            <!-- 2. GUARANTOR -->
+            <div *ngIf="item.warrantyType === 'GUARANTOR'" class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <span class="text-slate-400 block font-medium">Guarantor Name</span>
+                <span class="text-slate-800 font-bold text-sm">{{ item.guarantorName || 'Guarantor' }}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Phone Number</span>
+                <span class="text-slate-800 font-semibold">{{ item.guarantorPhone || 'N/A' }}</span>
+              </div>
+              <div *ngIf="item.guarantorMonthlySalary">
+                <span class="text-slate-400 block font-medium">Guarantor Monthly Salary</span>
+                <span class="text-slate-700 font-medium font-mono">{{ item.guarantorMonthlySalary | number:'1.2-2' }} ETB</span>
+              </div>
+              <div *ngIf="item.relationship">
+                <span class="text-slate-400 block font-medium">Relationship</span>
+                <span class="text-slate-700 font-medium">{{ item.relationship }}</span>
+              </div>
+              <div *ngIf="item.warrantyDescription" class="col-span-2 mt-1">
+                <span class="text-slate-400 block font-medium">Guarantor Notes</span>
+                <span class="text-slate-700 italic">{{ item.warrantyDescription }}</span>
+              </div>
+            </div>
+
+            <!-- 3. PROPERTY_COLLATERAL -->
+            <div *ngIf="item.warrantyType === 'PROPERTY_COLLATERAL'" class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <span class="text-slate-400 block font-medium">Property Category</span>
+                <span class="text-slate-800 font-bold text-sm">{{ item.propertyCategory || 'Real Estate' }}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Title Deed / Cert No</span>
+                <span class="text-blue-700 font-mono font-bold">{{ item.propertyTitleNo || 'N/A' }}</span>
+              </div>
+              <div *ngIf="item.propertyLocation">
+                <span class="text-slate-400 block font-medium">Location / Address</span>
+                <span class="text-slate-700 font-medium">{{ item.propertyLocation }}</span>
+              </div>
+              <div *ngIf="item.propertyOwnerName">
+                <span class="text-slate-400 block font-medium">Owner / Registered Name</span>
+                <span class="text-slate-700 font-medium">{{ item.propertyOwnerName }}</span>
+              </div>
+              <div *ngIf="item.warrantyDescription" class="col-span-2 mt-1">
+                <span class="text-slate-400 block font-medium">Property Description / Terms</span>
+                <span class="text-slate-700 italic">{{ item.warrantyDescription }}</span>
+              </div>
+            </div>
+
+            <!-- 4. VEHICLE_COLLATERAL -->
+            <div *ngIf="item.warrantyType === 'VEHICLE_COLLATERAL'" class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <span class="text-slate-400 block font-medium">Plate Number</span>
+                <span class="text-amber-800 font-mono font-bold text-sm">{{ item.vehiclePlateNo || 'N/A' }}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Make & Model</span>
+                <span class="text-slate-800 font-semibold">{{ item.vehicleModel || 'Vehicle' }}</span>
+              </div>
+              <div *ngIf="item.vehicleChassisNo" class="col-span-2">
+                <span class="text-slate-400 block font-medium">Chassis / VIN Number</span>
+                <span class="text-slate-700 font-mono">{{ item.vehicleChassisNo }}</span>
+              </div>
+              <div *ngIf="item.warrantyDescription" class="col-span-2 mt-1">
+                <span class="text-slate-400 block font-medium">Vehicle Notes / Valuation</span>
+                <span class="text-slate-700 italic">{{ item.warrantyDescription }}</span>
+              </div>
+            </div>
+
+            <!-- 5. SALARY_GUARANTEE -->
+            <div *ngIf="item.warrantyType === 'SALARY_GUARANTEE'" class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <span class="text-slate-400 block font-medium">Employer / Organization</span>
+                <span class="text-slate-800 font-bold text-sm">{{ item.employerName || 'Employer' }}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block font-medium">Monthly Net Salary</span>
+                <span class="text-blue-700 font-bold font-mono">{{ item.monthlySalary | number:'1.2-2' }} ETB</span>
+              </div>
+              <div *ngIf="item.employeeId">
+                <span class="text-slate-400 block font-medium">Employee / Payroll ID</span>
+                <span class="text-slate-700 font-mono">{{ item.employeeId }}</span>
+              </div>
+              <div *ngIf="item.warrantyDescription" class="col-span-2 mt-1">
+                <span class="text-slate-400 block font-medium">Payroll Agreement Terms</span>
+                <span class="text-slate-700 italic">{{ item.warrantyDescription }}</span>
+              </div>
+            </div>
+
+            <!-- 6. OTHER / PROMISSORY NOTE -->
+            <div *ngIf="item.warrantyType === 'OTHER'" class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="col-span-2" *ngIf="item.title">
+                <span class="text-slate-400 block font-medium">Collateral Title</span>
+                <span class="text-slate-800 font-bold">{{ item.title }}</span>
+              </div>
+              <div *ngIf="item.referenceNo">
+                <span class="text-slate-400 block font-medium">Document Reference</span>
+                <span class="text-slate-700 font-mono">{{ item.referenceNo }}</span>
+              </div>
+              <div *ngIf="item.warrantyDescription" class="col-span-2">
+                <span class="text-slate-400 block font-medium">Terms / Description</span>
+                <span class="text-slate-700 italic">{{ item.warrantyDescription }}</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Empty State If No Warranties -->
+      <ng-template #noWarranties>
+        <div class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+          <mat-icon class="text-slate-300 !text-4xl !w-10 !h-10 mb-2">shield</mat-icon>
+          <p class="text-sm font-bold text-slate-700 m-0">No Warranty or Collateral Registered</p>
+          <p class="text-xs text-slate-400 m-0 mt-1">
+            This loan request does not currently have any pledged collateral, guarantors, or savings pledges recorded.
+          </p>
+        </div>
+      </ng-template>
+
+    </div>
+
+    <!-- Multi-Stage Workflow & Audit Trail Timeline -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
+        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <mat-icon class="text-emerald-600 text-lg">timeline</mat-icon>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider m-0">Approval Workflow & Audit Trail</h3>
+          <p class="text-xs text-slate-400 m-0">Progress through the verification, auditing, and final credit committee stages.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        
+        <!-- Stage 1: Request Submission -->
+        <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider">1. Application</span>
+              <mat-icon class="text-emerald-600 text-base !w-4 !h-4">check_circle</mat-icon>
+            </div>
+            <p class="text-xs text-slate-600 m-0 font-medium">Submitted by applicant</p>
+            <p class="text-[11px] text-slate-400 m-0 mt-1">{{ request.createdAt | date:'medium' }}</p>
+          </div>
+          <span class="mt-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase w-fit bg-emerald-100 text-emerald-800">
+            SUBMITTED
+          </span>
+        </div>
+
+        <!-- Stage 2: Document Verification -->
+        <div class="p-4 rounded-xl border flex flex-col justify-between"
+             [ngClass]="request.status === 'DOC_VERIFIED' || request.status === 'AUDITED' || request.status === 'APPROVED' ? 'border-indigo-200 bg-indigo-50/40' : 'border-slate-200 bg-slate-50/60'">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider"
+                    [ngClass]="request.status === 'DOC_VERIFIED' || request.status === 'AUDITED' || request.status === 'APPROVED' ? 'text-indigo-800' : 'text-slate-500'">
+                2. Doc Verification
+              </span>
+              <mat-icon class="text-base !w-4 !h-4"
+                        [ngClass]="request.status === 'DOC_VERIFIED' || request.status === 'AUDITED' || request.status === 'APPROVED' ? 'text-indigo-600' : 'text-slate-300'">
+                {{ (request.status === 'DOC_VERIFIED' || request.status === 'AUDITED' || request.status === 'APPROVED') ? 'check_circle' : 'pending' }}
+              </mat-icon>
+            </div>
+            <div *ngIf="requireDocVerification" class="mb-2">
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">
+                REQUIRED BY SACCO SETTING
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 m-0 font-medium">
+              {{ request.docVerificationNote ? request.docVerificationNote : (request.status === 'PENDING' ? 'Pending document check' : 'Verified') }}
+            </p>
+            <p *ngIf="request.docVerifiedAt" class="text-[11px] text-slate-400 m-0 mt-1">
+              {{ request.docVerifiedAt | date:'medium' }}
+            </p>
+          </div>
+          <span class="mt-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase w-fit"
+                [ngClass]="(request.status === 'DOC_VERIFIED' || request.status === 'AUDITED' || request.status === 'APPROVED') ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-600'">
+            {{ (request.status === 'DOC_VERIFIED' || request.status === 'AUDITED' || request.status === 'APPROVED') ? 'VERIFIED' : 'PENDING' }}
+          </span>
+        </div>
+
+        <!-- Stage 3: Auditor Compliance Review -->
+        <div class="p-4 rounded-xl border flex flex-col justify-between"
+             [ngClass]="request.status === 'AUDITED' || request.status === 'APPROVED' ? 'border-purple-200 bg-purple-50/40' : 'border-slate-200 bg-slate-50/60'">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider"
+                    [ngClass]="request.status === 'AUDITED' || request.status === 'APPROVED' ? 'text-purple-800' : 'text-slate-500'">
+                3. Audit Review
+              </span>
+              <mat-icon class="text-base !w-4 !h-4"
+                        [ngClass]="request.status === 'AUDITED' || request.status === 'APPROVED' ? 'text-purple-600' : 'text-slate-300'">
+                {{ (request.status === 'AUDITED' || request.status === 'APPROVED') ? 'check_circle' : 'pending' }}
+              </mat-icon>
+            </div>
+            <div *ngIf="requireAuditorReview" class="mb-2">
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300">
+                REQUIRED BY SACCO SETTING
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 m-0 font-medium">
+              {{ request.auditNote ? request.auditNote : (request.status === 'AUDITED' || request.status === 'APPROVED' ? 'Audited & Compliant' : 'Awaiting audit review') }}
+            </p>
+            <p *ngIf="request.auditedAt" class="text-[11px] text-slate-400 m-0 mt-1">
+              {{ request.auditedAt | date:'medium' }}
+            </p>
+          </div>
+          <span class="mt-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase w-fit"
+                [ngClass]="(request.status === 'AUDITED' || request.status === 'APPROVED') ? 'bg-purple-100 text-purple-800' : 'bg-slate-200 text-slate-600'">
+            {{ (request.status === 'AUDITED' || request.status === 'APPROVED') ? 'AUDITED' : 'PENDING' }}
+          </span>
+        </div>
+
+        <!-- Stage 4: Committee Final Approval -->
+        <div class="p-4 rounded-xl border flex flex-col justify-between"
+             [ngClass]="{
+               'border-emerald-200 bg-emerald-50/40': request.status === 'APPROVED',
+               'border-rose-200 bg-rose-50/40': request.status === 'REJECTED',
+               'border-slate-200 bg-slate-50/60': request.status !== 'APPROVED' && request.status !== 'REJECTED'
+             }">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider"
+                    [ngClass]="{
+                      'text-emerald-800': request.status === 'APPROVED',
+                      'text-rose-800': request.status === 'REJECTED',
+                      'text-slate-500': request.status !== 'APPROVED' && request.status !== 'REJECTED'
+                    }">
+                4. Final Decision
+              </span>
+              <mat-icon class="text-base !w-4 !h-4"
+                        [ngClass]="{
+                          'text-emerald-600': request.status === 'APPROVED',
+                          'text-rose-600': request.status === 'REJECTED',
+                          'text-slate-300': request.status !== 'APPROVED' && request.status !== 'REJECTED'
+                        }">
+                {{ request.status === 'APPROVED' ? 'check_circle' : (request.status === 'REJECTED' ? 'cancel' : 'pending') }}
+              </mat-icon>
+            </div>
+            <p class="text-xs text-slate-600 m-0 font-medium">
+              {{ request.status === 'APPROVED' ? 'Approved by Credit Committee' : (request.status === 'REJECTED' ? 'Application Rejected' : 'Awaiting committee approval') }}
+            </p>
+            <p *ngIf="request.approvedAt" class="text-[11px] text-slate-400 m-0 mt-1">
+              {{ request.approvedAt | date:'medium' }}
+            </p>
+          </div>
+          <span class="mt-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase w-fit"
+                [ngClass]="{
+                  'bg-emerald-100 text-emerald-800': request.status === 'APPROVED',
+                  'bg-rose-100 text-rose-800': request.status === 'REJECTED',
+                  'bg-slate-200 text-slate-600': request.status !== 'APPROVED' && request.status !== 'REJECTED'
+                }">
+            {{ request.status === 'APPROVED' ? 'APPROVED' : (request.status === 'REJECTED' ? 'REJECTED' : 'PENDING') }}
+          </span>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Sticky Bottom Action Footer -->
+  <div class="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between gap-3 shadow-lg relative z-10">
+    
+    <!-- Left: Print Action & Prerequisite Hint -->
+    <div class="flex items-center gap-3">
+      <button mat-stroked-button (click)="onPrint()" class="!border-slate-300 !text-slate-700 !font-semibold">
+        <mat-icon class="mr-1.5 text-slate-500">print</mat-icon>
+        Print Details
+      </button>
+
+      <!-- Prerequisite Warning Message -->
+      <div *ngIf="pendingPrerequisiteMessage" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-1.5">
+        <mat-icon class="text-sm !w-4 !h-4 text-amber-600">info</mat-icon>
+        {{ pendingPrerequisiteMessage }}
+      </div>
+    </div>
+
+    <!-- Right: Context Workflow Actions -->
+    <div class="flex items-center gap-2.5 flex-wrap">
+      
+      <!-- Verify Docs Button -->
+      <button *ngIf="canVerifyDocs"
+              (click)="onVerifyDocs()"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition shadow-xs flex items-center gap-1.5">
+        <mat-icon class="text-sm !w-4 !h-4">task</mat-icon>
+        Verify Documents
+      </button>
+
+      <!-- Audit Review Button -->
+      <button *ngIf="canAuditReview"
+              (click)="onAuditReview()"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 transition shadow-xs flex items-center gap-1.5">
+        <mat-icon class="text-sm !w-4 !h-4">policy</mat-icon>
+        Audit Review
+      </button>
+
+      <!-- Reject Button -->
+      <button *ngIf="canReject"
+              (click)="onReject()"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition shadow-xs flex items-center gap-1.5">
+        <mat-icon class="text-sm !w-4 !h-4">close</mat-icon>
+        Reject Request
+      </button>
+
+      <!-- Approve Button -->
+      <button *ngIf="canApprove"
+              (click)="onApprove()"
+              class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-md flex items-center gap-1.5">
+        <mat-icon class="text-sm !w-4 !h-4">check</mat-icon>
+        Approve Loan Request
+      </button>
+
+      <!-- Reverse Stage Button -->
+      <button *ngIf="canReverse"
+              (click)="onReverse()"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300 transition shadow-xs flex items-center gap-1.5">
+        <mat-icon class="text-sm !w-4 !h-4 text-amber-600">undo</mat-icon>
+        {{ reverseButtonLabel }}
+      </button>
+
+      <!-- Close Button -->
+      <button mat-button (click)="close()" class="!text-slate-500 !font-semibold">
+        Close
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

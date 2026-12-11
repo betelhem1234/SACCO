@@ -436,7 +436,7 @@ export class MemberDetailComponent implements OnInit {
     if (!row?.id) return;
     if (this.activeTab === 'mandatoryTracker') return;
     const label = this.activeTabLabel();
-    if (!confirm(`Delete this ${label} record? This cannot be undone.`)) return;
+    
     switch (this.activeTab) {
       case 'saving': this.store.dispatch(deleteSaving({ id: row.id })); break;
       case 'withdrawal': this.store.dispatch(deleteWithdrawal({ id: row.id })); break;

@@ -68,11 +68,20 @@ export class LoanTypeFormComponent implements OnInit {
       serviceFeeCollectiveAccount: [null],
       insuranceFeeCollectiveAccount: [null],
       loanCode: [null],
-      loanTerm: [null]
+      loanTerm: [null],
+      loanCategory: ['NORMAL', Validators.required],
+      savingInterestTax: [0],
+      commissionRate: [0]
     });
     if (this.data?.loanType) {
       this.editMode = true;
-      this.form.patchValue(this.data.loanType);
+      const lt = this.data.loanType;
+      this.form.patchValue({
+        ...lt,
+        loanCategory: lt.loanCategory || 'NORMAL',
+        savingInterestTax: lt.savingInterestTax ?? lt.commissionRate ?? 0,
+        commissionRate: lt.commissionRate ?? lt.savingInterestTax ?? 0
+      });
     }
     this.accounts$ = this.store.select(selectAllAccounts);
   }
@@ -80,6 +89,16 @@ export class LoanTypeFormComponent implements OnInit {
   submit() {
     if (this.form.invalid) return;
     const data = { ...this.form.value };
+    if (data.loanCategory === 'DUNIA') {
+      const comm = Number(data.commissionRate || data.savingInterestTax || 0);
+      data.commissionRate = comm;
+      data.savingInterestTax = comm;
+      data.maleInterestAmount = 0;
+      data.femaleInterestAmount = 0;
+    } else {
+      data.commissionRate = 0;
+      data.savingInterestTax = 0;
+    }
     if (this.editMode && data.id) {
       this.store.dispatch(updateLoanType({ loanType: data as SharedLoanType }));
     } else {

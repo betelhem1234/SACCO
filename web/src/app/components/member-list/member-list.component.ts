@@ -240,14 +240,14 @@ export class MemberListComponent implements OnInit, AfterViewInit {
   }
 
   onDelete(member: Member): void {
-    if (confirm(`Are you sure you want to delete ${this.fullName(member)}?`)) {
+    {
       this.store.dispatch(deleteMember({ id: member.id }));
       this.searchMembers();
     }
   }
 
   onReverse(member: Member): void {
-    if (confirm('Reverse this member?')) {
+    {
       this.apiService.memberDo(member.id, 'reverse_member').subscribe({
         next: () => {
           this.searchMembers();
@@ -268,7 +268,7 @@ export class MemberListComponent implements OnInit, AfterViewInit {
   }
 
   onUnfreeze(member: Member): void {
-    if (confirm('Unfreeze this account?')) {
+    {
       this.apiService.memberDo(member.id, 'unfrozen_account').subscribe({
         next: () => {
           this.searchMembers();
@@ -292,7 +292,7 @@ export class MemberListComponent implements OnInit, AfterViewInit {
   }
 
   onTransferToAdult(member: Member): void {
-    if (confirm('Transfer this child member to adult?')) {
+    {
       this.apiService.memberDo(member.id, 'transfer_to_adult').subscribe({
         next: () => this.searchMembers()
       });

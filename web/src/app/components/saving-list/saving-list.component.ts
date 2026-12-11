@@ -1,7 +1,15 @@
 import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
 import { Store } from '@ngrx/store';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { VoucherService } from '../../services/voucher.service';
+import { VoucherDialogComponent } from '../voucher-dialog/voucher-dialog.component';
 import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { PERIOD_PRESETS, periodWindow, PeriodWindow } from '../../utils/finance-format';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -48,6 +56,59 @@ interface EnrichedSaving extends Saving {
 })
 export class SavingListComponent implements OnInit, AfterViewInit {
   savings$!: Observable<EnrichedSaving[]>;
+
+  // Filters
+  searchText = '';
+  presetId = 'all';
+  presets = PERIOD_PRESETS;
+  customStartDate = '';
+  customEndDate = '';
+  
+  allData: EnrichedSaving[] = [];
+
+  getFilterWindow(): PeriodWindow {
+    if (this.presetId === 'custom') {
+      const from = this.customStartDate ? new Date(this.customStartDate).getTime() : null;
+      let to = this.customEndDate ? new Date(this.customEndDate).getTime() : null;
+      if (to) {
+        to = to + 24 * 60 * 60 * 1000 - 1; 
+      }
+      return { from, to };
+    }
+    return periodWindow(this.presetId);
+  }
+
+  applyFilters() {
+    const w = this.getFilterWindow();
+    const txt = this.searchText.toLowerCase().trim();
+
+    const filtered = this.allData.filter(s => {
+      const d = s.savingDate || s.createdAt || 0;
+      if (w.from != null && d < w.from) return false;
+      if (w.to != null && d > w.to) return false;
+      if (txt) {
+        const str = `${s.memberName} ${s.memberNumber} ${s.savingTypeName} ${s.ftp || ''} ${s.status}`.toLowerCase();
+        if (!str.includes(txt)) return false;
+      }
+      return true;
+    });
+
+    const requests = filtered.filter(s => s.status === 'PENDING' || s.status === 'REJECTED');
+    const posted = filtered.filter(s => s.status === 'POSTED');
+    
+    this.requestsDataSource.data = requests;
+    this.postedDataSource.data = posted;
+
+    if (!this.requestsDataSource.paginator && this.requestsPaginator) this.requestsDataSource.paginator = this.requestsPaginator;
+    if (!this.requestsDataSource.sort && this.requestsSort) this.requestsDataSource.sort = this.requestsSort;
+    if (!this.postedDataSource.paginator && this.postedPaginator) this.postedDataSource.paginator = this.postedPaginator;
+    if (!this.postedDataSource.sort && this.postedSort) this.postedDataSource.sort = this.postedSort;
+  }
+
+  onFilterChange() {
+    this.applyFilters();
+  }
+
   displayedColumns: string[] = ['memberId', 'memberName', 'savingType', 'accountName', 'amount', 'ftp', 'date', 'status', 'actions'];
   requestsDataSource = new MatTableDataSource<EnrichedSaving>();
   postedDataSource = new MatTableDataSource<EnrichedSaving>();
@@ -56,7 +117,7 @@ export class SavingListComponent implements OnInit, AfterViewInit {
   @ViewChild('requestsSort', { static: false }) requestsSort!: MatSort;
   @ViewChild('postedSort', { static: false }) postedSort!: MatSort;
 
-  constructor(private store: Store<AppState>, private dialog: MatDialog) { }
+  constructor(private store: Store<AppState>, private dialog: MatDialog, private voucherService: VoucherService) { }
 
   ngOnInit(): void {
     const rawSavings$ = this.store.select(selectAllSavings);
@@ -123,20 +184,35 @@ export class SavingListComponent implements OnInit, AfterViewInit {
   }
 
   onApprove(row: EnrichedSaving) {
-    if (row.id && confirm(`Approve this saving for ${row.memberName} and post to ledger?`)) {
-      this.store.dispatch(approveSaving({ id: row.id }));
+    if (row.id) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Approve Saving', message: `Approve this saving for ${row.memberName} and post to ledger?`, confirmText: 'Approve' } });
+      dialogRef.afterClosed().subscribe(res => {
+        if (res) {
+          this.store.dispatch(approveSaving({ id: row.id! }));
+        }
+      });
     }
   }
 
   onReject(row: EnrichedSaving) {
-    if (row.id && confirm(`Reject this saving for ${row.memberName}?`)) {
-      this.store.dispatch(rejectSaving({ id: row.id }));
+    if (row.id) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Reject Saving', message: `Reject this saving for ${row.memberName}?`, confirmText: 'Reject', isDanger: true } });
+      dialogRef.afterClosed().subscribe(res => {
+        if (res) {
+          this.store.dispatch(rejectSaving({ id: row.id! }));
+        }
+      });
     }
   }
 
   onReverse(row: EnrichedSaving) {
-    if (row.id && confirm(`Reverse this saving for ${row.memberName} back to pending? This removes it from the ledger and tracker.`)) {
-      this.store.dispatch(reverseSaving({ id: row.id }));
+    if (row.id) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Reverse Saving', message: `Reverse this saving for ${row.memberName} back to pending?`, confirmText: 'Reverse', isDanger: true } });
+      dialogRef.afterClosed().subscribe(res => {
+        if (res) {
+          this.store.dispatch(reverseSaving({ id: row.id! }));
+        }
+      });
     }
   }
 
@@ -168,7 +244,7 @@ export class SavingListComponent implements OnInit, AfterViewInit {
 
   onEdit(row: EnrichedSaving) {
     const saving: Saving = {
-      id: row.id,
+      id: row.id!,
       memberId: row.memberId,
       savingAmount: row.savingAmount,
       savingDate: row.savingDate,
@@ -182,12 +258,24 @@ export class SavingListComponent implements OnInit, AfterViewInit {
     this.dialog.open(SavingFormComponent, { width: '90vw', maxWidth: '1000px', data: { saving } });
   }
   onPrint(saving: EnrichedSaving) {
-    window.alert(`Printing CRV for ${saving.memberName} - Amount: ${saving.savingAmount}`);
+    if (!saving.id) return;
+    this.voucherService.generateVoucher(saving.id, 'SAVING').subscribe({
+      next: (voucher: any) => {
+        this.dialog.open(VoucherDialogComponent, {
+          data: voucher,
+          width: '800px'
+        });
+      },
+      error: (err: any) => console.error('Failed to load voucher', err)
+    });
   }
 
   onDelete(id: string) {
-    if (confirm('Are you sure you want to delete this record?')) {
-      this.store.dispatch(deleteSaving({ id }));
-    }
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Delete Record', message: 'Are you sure you want to delete this record?', confirmText: 'Delete', isDanger: true } });
+    dialogRef.afterClosed().subscribe(res => {
+      if (res) {
+        this.store.dispatch(deleteSaving({ id }));
+      }
+    });
   }
 }

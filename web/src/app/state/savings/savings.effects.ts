@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
 import { map, mergeMap, catchError, tap, switchMap } from 'rxjs/operators';
@@ -17,6 +18,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class SavingsEffects {
+    private toastService = inject(ToastService);
     private actions$ = inject(Actions);
     private apiService = inject(ApiService);
 
@@ -39,10 +41,9 @@ export class SavingsEffects {
                 this.apiService.addSaving(action.saving).pipe(
                     map((saving: Saving) => addSavingSuccess({ saving })),
                     tap(() => {
-                        window.alert("Saving successfully recorded");
+                        this.toastService.showSuccess("Saving successfully recorded");
                     }),
                     catchError(error => {
-                        window.alert("Failed to record saving!");
                         return of(addSavingFailure({ error }));
                     })
                 )
@@ -60,9 +61,9 @@ export class SavingsEffects {
                 }
                 return this.apiService.updateSaving(id, action.saving).pipe(
                     map((saving: Saving) => updateSavingSuccess({ saving })),
-                    tap(() => window.alert('Saving updated successfully')),
+                    tap(() => this.toastService.showSuccess('Saving updated successfully')),
                     catchError((error) => {
-                        window.alert(httpErrorMessage(error, 'Failed to update saving.'));
+                        
                         return of(updateSavingFailure({ error }));
                     })
                 );
@@ -77,10 +78,9 @@ export class SavingsEffects {
                 this.apiService.deleteSaving(action.id).pipe(
                     map(() => deleteSavingSuccess({ id: action.id })),
                     tap(() => {
-                        window.alert("Saving successfully deleted");
+                        this.toastService.showSuccess("Saving successfully deleted");
                     }),
                     catchError(error => {
-                        window.alert("Failed to delete saving!");
                         return of(deleteSavingFailure({ error }));
                     })
                 )
@@ -95,10 +95,10 @@ export class SavingsEffects {
                 this.apiService.approveSaving(action.id).pipe(
                     map((saving: Saving) => approveSavingSuccess({ saving })),
                     tap(() => {
-                        window.alert("Saving approved and posted to ledger");
+                        this.toastService.showSuccess("Saving approved and posted to ledger");
                     }),
                     catchError(error => {
-                        window.alert(httpErrorMessage(error, "Failed to approve saving."));
+                        
                         return of(approveSavingFailure({ error }));
                     })
                 )
@@ -113,10 +113,10 @@ export class SavingsEffects {
                 this.apiService.rejectSaving(action.id).pipe(
                     map((saving: Saving) => rejectSavingSuccess({ saving })),
                     tap(() => {
-                        window.alert("Saving rejected");
+                        this.toastService.showSuccess("Saving rejected");
                     }),
                     catchError(error => {
-                        window.alert(httpErrorMessage(error, "Failed to reject saving."));
+                        
                         return of(rejectSavingFailure({ error }));
                     })
                 )
@@ -131,10 +131,10 @@ export class SavingsEffects {
                 this.apiService.reverseSaving(action.id).pipe(
                     map((saving: Saving) => reverseSavingSuccess({ saving })),
                     tap(() => {
-                        window.alert("Saving reversed to pending");
+                        this.toastService.showSuccess("Saving reversed to pending");
                     }),
                     catchError(error => {
-                        window.alert(httpErrorMessage(error, "Failed to reverse saving."));
+                        
                         return of(reverseSavingFailure({ error }));
                     })
                 )

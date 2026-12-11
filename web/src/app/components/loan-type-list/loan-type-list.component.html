@@ -21,6 +21,16 @@
               <th mat-header-cell *matHeaderCellDef class="pl-6">Type Name</th>
               <td mat-cell *matCellDef="let st" class="pl-6 font-medium">{{ st.name }}</td>
             </ng-container>
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef>Category</th>
+              <td mat-cell *matCellDef="let st">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1"
+                      [ngClass]="st.loanCategory === 'DUNIA' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200'">
+                  <span class="w-1.5 h-1.5 rounded-full" [ngClass]="st.loanCategory === 'DUNIA' ? 'bg-emerald-500' : 'bg-blue-500'"></span>
+                  {{ st.loanCategory || 'NORMAL' }}
+                </span>
+              </td>
+            </ng-container>
             <ng-container matColumnDef="maxAmount">
               <th mat-header-cell *matHeaderCellDef>Max Amount</th>
               <td mat-cell *matCellDef="let type">{{ type.requiredMaximumAmount }}</td>

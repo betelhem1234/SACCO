@@ -1,0 +1,88 @@
+<div class="print-container bg-white" style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 2rem;">
+  <!-- Print Controls -->
+  <div class="no-print flex justify-end mb-4 border-b pb-4">
+    <button mat-button color="warn" (click)="dialogRef.close()">Cancel</button>
+    <button mat-flat-button color="primary" (click)="printVoucher()" class="ml-2">
+      <mat-icon>print</mat-icon> Print Voucher
+    </button>
+  </div>
+
+  <!-- Voucher Header -->
+  <div class="text-center mb-6">
+    <img *ngIf="getCompanyLogo()" [src]="getCompanyLogo()" class="h-16 mx-auto mb-2 object-contain">
+    <h1 class="text-2xl font-black uppercase tracking-wide m-0">{{ getCompanyName() }}</h1>
+    <p class="text-sm text-gray-600 mt-1 m-0">
+      <ng-container *ngIf="getCompanyAddress()">{{ getCompanyAddress() }}</ng-container>
+      <ng-container *ngIf="getCompanyPhones()"> | Phone: {{ getCompanyPhones() }}</ng-container>
+      <ng-container *ngIf="getCompanyEmail()"> | Email: {{ getCompanyEmail() }}</ng-container>
+      <ng-container *ngIf="getCompanyWebsite()"> | Website: {{ getCompanyWebsite() }}</ng-container>
+    </p>
+    <h2 class="text-xl font-bold mt-4 uppercase underline decoration-2">
+      {{ data.voucherType === 'CRV' ? 'CASH RECEIPT VOUCHER' : 'CASH PAYMENT VOUCHER' }}
+    </h2>
+  </div>
+
+  <!-- Meta Info -->
+  <div class="flex justify-between items-end mb-6 text-sm border-b pb-2">
+    <div>
+      <strong>Date:</strong> {{ data.date | date:'dd/MM/yyyy' }}
+    </div>
+    <div class="text-lg text-red-600 font-bold">
+      No. {{ data.voucherNumber }}
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="space-y-4 text-base mb-8">
+    <div class="flex">
+      <div class="w-48 font-bold text-gray-700">{{ data.voucherType === 'CRV' ? 'Received From:' : 'Paid To:' }}</div>
+      <div class="flex-1 border-b border-dotted border-gray-400 pl-2">
+        {{ data.memberName }} (ID: {{ data.memberId }})
+      </div>
+    </div>
+    
+    <div class="flex">
+      <div class="w-48 font-bold text-gray-700">Amount (ETB):</div>
+      <div class="flex-1 border-b border-dotted border-gray-400 pl-2 font-bold">
+        {{ (data.debitAmount > 0 ? data.debitAmount : data.creditAmount) | number:'1.2-2' }}
+      </div>
+    </div>
+    
+    <div class="flex">
+      <div class="w-48 font-bold text-gray-700">Amount in Words:</div>
+      <div class="flex-1 border-b border-dotted border-gray-400 pl-2 italic">
+        {{ amountInWords }}
+      </div>
+    </div>
+    
+    <div class="flex">
+      <div class="w-48 font-bold text-gray-700">Reason:</div>
+      <div class="flex-1 border-b border-dotted border-gray-400 pl-2">
+        {{ data.description }}
+      </div>
+    </div>
+    
+    <div class="flex">
+      <div class="w-48 font-bold text-gray-700">Payment Mode:</div>
+      <div class="flex-1 border-b border-dotted border-gray-400 pl-2">
+        {{ data.paymentMode }} <ng-container *ngIf="data.referenceNo"> (Ref: {{ data.referenceNo }})</ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer / Signatures -->
+  <div class="grid grid-cols-3 gap-8 mt-16 pt-8 text-sm">
+    <div class="text-center">
+      <div class="border-b border-black mb-2 px-2">{{ data.preparedBy }}</div>
+      <strong>Prepared By</strong>
+    </div>
+    <div class="text-center">
+      <div class="border-b border-black mb-2">&nbsp;</div>
+      <strong>Checked By</strong>
+    </div>
+    <div class="text-center">
+      <div class="border-b border-black mb-2">&nbsp;</div>
+      <strong>Customer Signature</strong>
+    </div>
+  </div>
+</div>

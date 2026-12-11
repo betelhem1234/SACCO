@@ -17,6 +17,24 @@ services:
       timeout: 5s
       retries: 5
 
+  rabbitmq:
+    container_name: sacco-rabbitmq
+    image: saccoproject-rabbitmq:latest
+    ports:
+      - "61613:61613"
+      - "127.0.0.1:15673:15672"
+      - "127.0.0.1:5673:5672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-sacco}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-sacco-stomp}
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   api:
     container_name: sacco-api
     build:
@@ -27,11 +45,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ngrx
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-password}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-vZ3xK8pT9mQ2sL6nR4wY7bC1dF5hJ0gAeXuIiOoPpAaSsDdFfGgHhJjKkLlZzXxCcVvBbNnMmQq}
+      STOMP_RELAY_HOST: rabbitmq
+      STOMP_RELAY_PORT: "61613"
+      RABBITMQ_STOMP_SYSTEM_LOGIN: ${RABBITMQ_DEFAULT_USER:-sacco}
+      RABBITMQ_STOMP_SYSTEM_PASSCODE: ${RABBITMQ_DEFAULT_PASS:-sacco-stomp}
+      RABBITMQ_STOMP_CLIENT_LOGIN: ${RABBITMQ_DEFAULT_USER:-sacco}
+      RABBITMQ_STOMP_CLIENT_PASSCODE: ${RABBITMQ_DEFAULT_PASS:-sacco-stomp}
+      JAVA_TOOL_OPTIONS: -Dlogging.level.org.springframework.messaging=DEBUG -Dlogging.level.org.springframework.web.socket.messaging=DEBUG
     networks:
       - app-network
       - dev-gateway

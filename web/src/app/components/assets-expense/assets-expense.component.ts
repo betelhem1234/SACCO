@@ -254,7 +254,7 @@ export class AssetsExpenseComponent implements OnInit {
   }
 
   rejectRequest(r: ExpenseRequest): void {
-    if (!r.id || !confirm('Reject this request?')) return;
+    if (!r.id ) return;
     this.api.rejectExpenseRequest(r.id).subscribe({
       next: () => { this.snackBar.open('Request rejected', 'Close', { duration: 3000 }); this.loadAll(); },
       error: (e) => this.snackBar.open(e?.error?.message || 'Reject failed', 'Close', { duration: 4000 }),
@@ -263,7 +263,7 @@ export class AssetsExpenseComponent implements OnInit {
 
   payRequest(r: ExpenseRequest): void {
     if (!r.id) return;
-    if (!confirm(`Pay this request (${etb(r.amount ?? r.amountPerPeriod ?? 0)})?`)) return;
+    
     this.api.payExpenseRequest(r.id, this.defaultPaymentAccount(r.paymentAccountId), Date.now()).subscribe({
       next: () => { this.snackBar.open('Request paid — journals posted', 'Close', { duration: 3000 }); this.loadAll(); },
       error: (e) => this.snackBar.open(e?.error?.message || 'Pay failed', 'Close', { duration: 4000 }),
@@ -271,7 +271,7 @@ export class AssetsExpenseComponent implements OnInit {
   }
 
   deleteRequest(r: ExpenseRequest): void {
-    if (!r.id || !confirm('Delete this request?')) return;
+    if (!r.id ) return;
     this.api.deleteExpenseRequest(r.id).subscribe({
       next: () => { this.snackBar.open('Request deleted', 'Close', { duration: 3000 }); this.loadAll(); },
       error: (e) => this.snackBar.open(e?.error?.message || 'Delete failed', 'Close', { duration: 4000 }),
@@ -319,7 +319,7 @@ export class AssetsExpenseComponent implements OnInit {
   }
 
   deleteAsset(a: FixedAsset): void {
-    if (!a.id || !confirm(`Delete asset "${a.name}"?`)) return;
+    if (!a.id ) return;
     this.api.deleteFixedAsset(a.id).subscribe({
       next: () => { this.snackBar.open('Asset deleted', 'Close', { duration: 3000 }); this.loadAll(); },
       error: (e) => this.snackBar.open(e?.error?.message || 'Delete failed', 'Close', { duration: 4000 }),
@@ -335,7 +335,7 @@ export class AssetsExpenseComponent implements OnInit {
   }
 
   runAllDepreciation(): void {
-    if (!confirm('Run depreciation for all active assets to today?')) return;
+    
     this.api.runAllDepreciation().subscribe({
       next: () => { this.snackBar.open('Depreciation updated for all assets', 'Close', { duration: 3000 }); this.loadAll(); },
       error: (e) => this.snackBar.open(e?.error?.message || 'Depreciation failed', 'Close', { duration: 4000 }),
@@ -380,7 +380,7 @@ export class AssetsExpenseComponent implements OnInit {
   }
 
   deleteContract(c: RentalContract): void {
-    if (!c.id || !confirm(`Delete contract "${c.propertyName}"?`)) return;
+    if (!c.id ) return;
     this.api.deleteRentalContract(c.id).subscribe({
       next: () => { this.snackBar.open('Contract deleted', 'Close', { duration: 3000 }); this.loadAll(); },
       error: (e) => this.snackBar.open(e?.error?.message || 'Delete failed', 'Close', { duration: 4000 }),
@@ -416,7 +416,7 @@ export class AssetsExpenseComponent implements OnInit {
   }
 
   deletePayment(p: RentalPayment): void {
-    if (!p.id || !confirm('Delete this payment?')) return;
+    if (!p.id ) return;
     this.api.deleteRentalPayment(p.id).subscribe({
       next: () => { this.snackBar.open('Payment deleted', 'Close', { duration: 3000 }); this.loadAll(); },
       error: (e) => this.snackBar.open(e?.error?.message || 'Delete failed', 'Close', { duration: 4000 }),

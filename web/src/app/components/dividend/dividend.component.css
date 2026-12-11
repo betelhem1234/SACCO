@@ -1,0 +1,21 @@
+.mat-mdc-header-cell {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: #f8fafc;
+}
+
+.mat-mdc-row {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.mat-mdc-row:hover {
+  background: #f8fafc;
+}
+
+.mat-mdc-cell {
+  color: #334155;
+  font-size: 13px;
+}

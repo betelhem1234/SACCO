@@ -25,14 +25,26 @@ public class AuditLog {
     @Column(name = "user_id")
     private UUID userId;
 
+    @Column(name = "username")
+    private String username;
+
+    @Column(name = "user_full_name")
+    private String userFullName;
+
     @Column(nullable = false)
     private String action;
+
+    @Column(name = "module")
+    private String module;
 
     @Column(name = "entity_name")
     private String entityName;
 
     @Column(name = "entity_id")
     private String entityId;
+
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
 
     @Column(name = "old_values", columnDefinition = "TEXT")
     private String oldValues;
@@ -42,6 +54,10 @@ public class AuditLog {
 
     @Column(name = "ip_address")
     private String ipAddress;
+
+    @Builder.Default
+    @Column(name = "status")
+    private String status = "SUCCESS";
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

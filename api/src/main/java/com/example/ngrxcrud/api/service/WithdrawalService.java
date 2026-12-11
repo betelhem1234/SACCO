@@ -15,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.ngrxcrud.api.model.ApprovalTransactionType;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Service
@@ -35,6 +37,10 @@ public class WithdrawalService {
     private SettingRepository settingRepository;
     @Autowired
     private JournalEntryService journalEntryService;
+    @Autowired
+    private NotificationService notificationService;
+    @Autowired(required = false)
+    private ApprovalLimitService approvalLimitService;
 
     /**
      * Reads the global "requires approval" setting. When enabled, new withdrawals
@@ -96,41 +102,51 @@ public class WithdrawalService {
         double limit = withdrawalLimit();
         if (limit > 0 && withdrawal.getAmount() != null && withdrawal.getAmount() > limit) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    String.format("Amount %.2f exceeds the per-withdrawal limit of %.2f",
-                            withdrawal.getAmount(), limit));
+                    "Withdrawal amount (" + withdrawal.getAmount() + ") exceeds the configured maximum limit (" + limit + ")");
         }
 
         int intervalDays = withdrawalIntervalDays();
-        if (intervalDays > 0) {
-            withdrawalRepository.findFirstByMemberIdOrderByDateDesc(withdrawal.getMemberId())
-                    .filter(last -> last.getId() != null
-                            && !last.getId().equals(withdrawal.getId())
-                            && last.getDate() != null
-                            && withdrawal.getDate() != null
-                            && last.getStatus() != WithdrawalStatus.REJECTED)
-                    .ifPresent(last -> {
-                        long elapsedDays = (withdrawal.getDate() - last.getDate()) / 86_400_000L;
-                        if (elapsedDays < intervalDays) {
-                            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                    String.format(
-                                            "Member can only withdraw once every %d day(s). %d day(s) remaining.",
-                                            intervalDays, intervalDays - elapsedDays));
-                        }
-                    });
+        if (intervalDays > 0 && withdrawal.getMemberId() != null) {
+            long minDate = (withdrawal.getDate() != null ? withdrawal.getDate() : System.currentTimeMillis())
+                    - (long) intervalDays * 24L * 60L * 60L * 1000L;
+            boolean hasRecent = withdrawalRepository.findByMemberId(withdrawal.getMemberId()).stream()
+                    .filter(w -> !w.getId().equals(withdrawal.getId()))
+                    .filter(w -> !WithdrawalStatus.REJECTED.equals(w.getStatus()))
+                    .anyMatch(w -> w.getDate() != null && w.getDate() >= minDate);
+            if (hasRecent) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "A withdrawal was already made within the required interval of " + intervalDays + " days");
+            }
         }
     }
 
-    /**
-     * Creates a withdrawal. Status depends on settings:
-     * <ul>
-     *   <li>approval on      → PENDING (no ledger)</li>
-     *   <li>approval off + disbursement on → APPROVED (no ledger yet)</li>
-     *   <li>approval off + disbursement off → POSTED immediately (ledger)</li>
-     * </ul>
-     */
+    private void validateBalance(Withdrawal withdrawal) {
+        if (withdrawal.getMemberId() == null || withdrawal.getAmount() == null) return;
+        UUID savingTypeId = withdrawal.getSavingType();
+        double balance = savingRepository.findByMemberId(withdrawal.getMemberId()).stream()
+                .filter(s -> savingTypeId == null || savingTypeId.equals(s.getSavingType()))
+                .filter(s -> SavingStatus.resolve(s.getStatus()).postsToLedger())
+                .mapToDouble(s -> s.getSavingAmount() != null ? s.getSavingAmount() : 0.0)
+                .sum();
+        if (balance < withdrawal.getAmount()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Insufficient savings balance (" + balance + ") for withdrawal of " + withdrawal.getAmount());
+        }
+    }
+
     @Transactional
     public Withdrawal createWithdrawal(Withdrawal withdrawal) {
+        return createWithdrawal(withdrawal, null);
+    }
+
+    @Transactional
+    public Withdrawal createWithdrawal(Withdrawal withdrawal, UUID requestedBy) {
         validateWithdrawal(withdrawal);
+        validateBalance(withdrawal);
+        withdrawal.setRequestedBy(requestedBy);
+        if (withdrawal.getDate() == null) {
+            withdrawal.setDate(System.currentTimeMillis());
+        }
         if (withdrawal.getCreatedAt() == null) {
             withdrawal.setCreatedAt(System.currentTimeMillis());
         }
@@ -144,6 +160,11 @@ public class WithdrawalService {
         Withdrawal saved = withdrawalRepository.save(withdrawal);
         if (WithdrawalStatus.resolve(saved.getStatus()).postsToLedger()) {
             postToLedger(saved, saved.getDate());
+        } else if (WithdrawalStatus.PENDING.equals(saved.getStatus())) {
+            notificationService.notifyApprovers("WITHDRAWAL_APPROVE", "WITHDRAWAL_PENDING",
+                    "Withdrawal pending approval",
+                    "A withdrawal of " + saved.getAmount() + " was requested and needs your approval.",
+                    "WITHDRAWAL", saved.getId());
         }
         return saved;
     }
@@ -152,7 +173,6 @@ public class WithdrawalService {
      * Approves a PENDING withdrawal. When disbursement is enabled the withdrawal
      * moves to APPROVED (ledger impact happens at disbursement); otherwise it is
      * posted to the ledger immediately.
-     * PENDING → APPROVED | POSTED
      */
     @Transactional
     public Withdrawal approveWithdrawal(UUID id, UUID approvedBy) {
@@ -162,22 +182,38 @@ public class WithdrawalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Only PENDING withdrawals can be approved");
         }
+        if (approvalLimitService != null && approvedBy != null) {
+            BigDecimal amt = BigDecimal.valueOf(withdrawal.getAmount());
+            approvalLimitService.validateLimit(approvedBy,
+                    ApprovalTransactionType.WITHDRAWAL_APPROVE,
+                    amt, withdrawal.getId().toString(), null);
+        }
         withdrawal.setStatus(requiresDisbursement() ? WithdrawalStatus.APPROVED : WithdrawalStatus.POSTED);
         withdrawal.setApprovedBy(approvedBy);
         withdrawal.setApprovedAt(System.currentTimeMillis());
         Withdrawal saved = withdrawalRepository.save(withdrawal);
+        
+        // Notify Requester
+        notificationService.notifyUser(saved.getRequestedBy(), "WITHDRAWAL_APPROVED",
+                "Withdrawal approved",
+                "The withdrawal of " + saved.getAmount() + " requested by you was approved.",
+                "WITHDRAWAL", saved.getId());
+
         if (requiresDisbursement()) {
+            // Notify Disbursement Officers
+            notificationService.notifyApprovers("WITHDRAWAL_DISBURSE", "WITHDRAWAL_APPROVED",
+                    "Withdrawal approved - ready for disbursement",
+                    "A withdrawal of " + saved.getAmount() + " was approved and is ready for disbursement.",
+                    "WITHDRAWAL", saved.getId());
             return saved;
         }
+
         postToLedger(saved, saved.getDate());
         return saved;
     }
 
     /**
-     * Disburses an APPROVED withdrawal, posting it to the ledger. This is the
-     * point where the withdrawal affects finance (debit saving account, credit
-     * bank account, and negative saving entry).
-     * APPROVED → DISBURSED
+     * Disburses an APPROVED withdrawal, posting it to the ledger.
      */
     @Transactional
     public Withdrawal disburseWithdrawal(UUID id, UUID disbursedBy, String referenceNo) {
@@ -187,6 +223,12 @@ public class WithdrawalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Only APPROVED withdrawals can be disbursed");
         }
+        if (approvalLimitService != null && disbursedBy != null) {
+            BigDecimal amt = BigDecimal.valueOf(withdrawal.getAmount());
+            approvalLimitService.validateLimit(disbursedBy,
+                    ApprovalTransactionType.WITHDRAWAL_DISBURSE,
+                    amt, withdrawal.getId().toString(), referenceNo);
+        }
         long now = System.currentTimeMillis();
         withdrawal.setStatus(WithdrawalStatus.DISBURSED);
         withdrawal.setDisbursedBy(disbursedBy);
@@ -194,15 +236,38 @@ public class WithdrawalService {
         withdrawal.setDisbursedReference(referenceNo);
         Withdrawal saved = withdrawalRepository.save(withdrawal);
         postToLedger(saved, now);
+
+        // Notify Requester
+        notificationService.notifyUser(saved.getRequestedBy(), "WITHDRAWAL_DISBURSED",
+                "Withdrawal disbursed",
+                "The withdrawal of " + saved.getAmount() + " requested by you was disbursed.",
+                "WITHDRAWAL", saved.getId());
+
+        // Notify Approver
+        notificationService.notifyUser(saved.getApprovedBy(), "WITHDRAWAL_DISBURSED",
+                "Withdrawal disbursed",
+                "The withdrawal of " + saved.getAmount() + " approved by you has been disbursed.",
+                "WITHDRAWAL", saved.getId());
+
+        // Notify Approvers group
+        notificationService.notifyApprovers("WITHDRAWAL_APPROVE", "WITHDRAWAL_DISBURSED",
+                "Withdrawal disbursed",
+                "Withdrawal of " + saved.getAmount() + " has been disbursed.",
+                "WITHDRAWAL", saved.getId());
+
         return saved;
     }
 
     /**
      * Rejects a PENDING withdrawal. No ledger entries are created.
-     * PENDING → REJECTED
      */
     @Transactional
     public Withdrawal rejectWithdrawal(UUID id) {
+        return rejectWithdrawal(id, null);
+    }
+
+    @Transactional
+    public Withdrawal rejectWithdrawal(UUID id, UUID rejectedBy) {
         Withdrawal withdrawal = getWithdrawal(id);
         WithdrawalStatus status = WithdrawalStatus.resolve(withdrawal.getStatus());
         if (!status.canReject()) {
@@ -210,7 +275,14 @@ public class WithdrawalService {
                     "Only PENDING withdrawals can be rejected");
         }
         withdrawal.setStatus(WithdrawalStatus.REJECTED);
-        return withdrawalRepository.save(withdrawal);
+        withdrawal.setRejectedBy(rejectedBy);
+        withdrawal.setRejectedAt(System.currentTimeMillis());
+        Withdrawal saved = withdrawalRepository.save(withdrawal);
+        notificationService.notifyUser(saved.getRequestedBy(), "WITHDRAWAL_REJECTED",
+                "Withdrawal rejected",
+                "The withdrawal of " + saved.getAmount() + " requested by you was rejected.",
+                "WITHDRAWAL", saved.getId());
+        return saved;
     }
 
     /**
@@ -223,47 +295,36 @@ public class WithdrawalService {
         WithdrawalStatus status = WithdrawalStatus.resolve(existing.getStatus());
         if (!status.canEdit()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Posted withdrawals cannot be edited");
+                    "POSTED and DISBURSED withdrawals cannot be edited; reverse or delete them instead");
         }
+        validateWithdrawal(incoming);
+        validateBalance(incoming);
         existing.setMemberId(incoming.getMemberId());
-        existing.setSavingTypeId(incoming.getSavingTypeId());
         existing.setAmount(incoming.getAmount());
-        existing.setFtp(incoming.getFtp());
-        existing.setBankId(incoming.getBankId());
-        existing.setRemark(incoming.getRemark());
         existing.setDate(incoming.getDate());
+        existing.setFtp(incoming.getFtp());
+        existing.setSavingTypeId(incoming.getSavingTypeId() != null ? incoming.getSavingTypeId() : incoming.getSavingType());
+        existing.setBankId(incoming.getBankId() != null ? incoming.getBankId() : incoming.getAccountId());
+        existing.setRemark(incoming.getRemark());
+        existing.setServiceFee(incoming.getServiceFee());
 
-        // If it was PENDING (not yet posted) and the effective status is now POSTED,
-        // clear existing ledger entries and post fresh ones. Since PENDING rows never
-        // posted to the ledger, only the POSTED case requires posting.
-        WithdrawalStatus effective = incoming.getStatus() != null
-                ? incoming.getStatus()
-                : WithdrawalStatus.resolve(existing.getStatus());
+        WithdrawalStatus effective = incoming.getStatus() != null ? incoming.getStatus() : status;
         existing.setStatus(effective);
         Withdrawal saved = withdrawalRepository.save(existing);
-
-        // PENDING/REJECTED records were never posted; only post when leaving to a
-        // ledger status (POSTED/DISBURSED).
-        if (effective.postsToLedger() && !status.postsToLedger()) {
-            recordNegativeSaving(saved, saved.getDate());
+        if (effective.postsToLedger()) {
             postToLedger(saved, saved.getDate());
         }
         return saved;
     }
 
-    /**
-     * Deletes a non-POSTED withdrawal (and any orphaned journal entries / negative saving).
-     */
     @Transactional
     public void deleteWithdrawal(UUID id) {
-        Withdrawal withdrawal = getWithdrawal(id);
-        WithdrawalStatus status = WithdrawalStatus.resolve(withdrawal.getStatus());
+        Withdrawal existing = getWithdrawal(id);
+        WithdrawalStatus status = WithdrawalStatus.resolve(existing.getStatus());
         if (!status.canDelete()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Posted withdrawals cannot be deleted");
+                    "POSTED and DISBURSED withdrawals cannot be deleted; reverse them first");
         }
-        savingRepository.findByWithdrawalId(id).ifPresent(savingRepository::delete);
-        journalEntryService.deleteEntriesByTargetId(id);
         withdrawalRepository.deleteById(id);
     }
 
@@ -272,45 +333,58 @@ public class WithdrawalService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Withdrawal not found"));
     }
 
-    private void postToLedger(Withdrawal withdrawal, Long ledgerDate) {
-        SavingType type = savingTypeRepository.findById(withdrawal.getSavingTypeId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Saving type not found"));
+    private void postToLedger(Withdrawal withdrawal, long postingDate) {
+        journalEntryService.deleteEntriesByTargetId(withdrawal.getId());
+        savingRepository.deleteByWithdrawalId(withdrawal.getId());
 
-        // DEBIT saving account (money leaves savings ledger)
-        journalEntryService.recordDebitEntry(
-                type.getAccountId(),
-                withdrawal.getId(),
-                withdrawal.getFtp(),
-                ledgerDate,
-                "Withdrawal",
-                withdrawal.getAmount());
+        UUID savingTypeId = withdrawal.getSavingTypeId() != null ? withdrawal.getSavingTypeId() : withdrawal.getSavingType();
+        UUID savingAccountId = null;
+        if (savingTypeId != null) {
+            savingAccountId = savingTypeRepository.findById(savingTypeId)
+                    .map(SavingType::getAccountId)
+                    .orElse(null);
+        }
 
-        // CREDIT bank account (cash paid to member)
-        journalEntryService.recordCreditEntry(
-                withdrawal.getBankId(),
-                withdrawal.getId(),
-                withdrawal.getFtp(),
-                ledgerDate,
-                "Withdrawal",
-                withdrawal.getAmount());
+        UUID bankAccountId = withdrawal.getBankId();
+        double amount = withdrawal.getAmount() != null ? withdrawal.getAmount() : 0.0;
+        double serviceFee = withdrawal.getServiceFee() != null ? withdrawal.getServiceFee() : 0.0;
+        String ftp = withdrawal.getFtp() != null ? withdrawal.getFtp() : "";
 
-        // Record negative saving entry to reduce member's balance
-        recordNegativeSaving(withdrawal, ledgerDate);
-    }
+        if (savingAccountId != null && amount > 0) {
+            journalEntryService.recordDebitEntry(
+                    savingAccountId, withdrawal.getId(), ftp, postingDate,
+                    "Member withdrawal", amount);
+        }
 
-    private void recordNegativeSaving(Withdrawal withdrawal, Long ledgerDate) {
-        Saving negativeSaving = new Saving();
-        negativeSaving.setMemberId(withdrawal.getMemberId());
-        negativeSaving.setSavingAmount(-withdrawal.getAmount());
-        negativeSaving.setSavingDate(ledgerDate != null ? ledgerDate : withdrawal.getDate());
-        negativeSaving.setFtp(withdrawal.getFtp());
-        negativeSaving.setSavingType(withdrawal.getSavingTypeId());
-        negativeSaving.setAccountId(withdrawal.getBankId());
-        negativeSaving.setWithdrawalId(withdrawal.getId());
-        negativeSaving.setRemark(withdrawal.getRemark() != null ? "Withdrawal: " + withdrawal.getRemark() : "Withdrawal");
-        negativeSaving.setCreatedAt(System.currentTimeMillis());
-        negativeSaving.setStatus(SavingStatus.POSTED);
-        savingRepository.save(negativeSaving);
+        double netCashOut = amount - serviceFee;
+        if (bankAccountId != null && netCashOut > 0) {
+            journalEntryService.recordCreditEntry(
+                    bankAccountId, withdrawal.getId(), ftp, postingDate,
+                    "Member withdrawal disbursement", netCashOut);
+        }
+
+        if (serviceFee > 0) {
+            String serviceFeeAccount = settingRepository.findByKey("withdrawal_service_fee_account_id")
+                    .map(s -> s.getValue())
+                    .orElse(null);
+            if (serviceFeeAccount != null) {
+                journalEntryService.recordCreditEntry(
+                        UUID.fromString(serviceFeeAccount), withdrawal.getId(), ftp, postingDate,
+                        "Withdrawal service fee", serviceFee);
+            }
+        }
+
+        Saving negative = new Saving();
+        negative.setMemberId(withdrawal.getMemberId());
+        negative.setSavingAmount(-amount);
+        negative.setSavingDate(postingDate);
+        negative.setFtp(ftp);
+        negative.setSavingType(savingTypeId);
+        negative.setAccountId(savingAccountId);
+        negative.setRemark("Withdrawal: " + (withdrawal.getRemark() != null ? withdrawal.getRemark() : ""));
+        negative.setWithdrawalId(withdrawal.getId());
+        negative.setStatus(SavingStatus.POSTED);
+        negative.setCreatedAt(System.currentTimeMillis());
+        savingRepository.save(negative);
     }
 }

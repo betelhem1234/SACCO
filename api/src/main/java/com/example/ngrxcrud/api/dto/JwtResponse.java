@@ -10,6 +10,7 @@ public class JwtResponse {
     private String username;
     private String email;
     private List<String> roles;
+    private List<String> permissions;
 
     public JwtResponse(String accessToken, String refreshToken, String id, String username, String email,
             List<String> roles) {
@@ -75,5 +76,13 @@ public class JwtResponse {
 
     public void setRoles(List<String> roles) {
         this.roles = roles;
+    }
+
+    public List<String> getPermissions() {
+        return permissions;
+    }
+
+    public void setPermissions(List<String> permissions) {
+        this.permissions = permissions;
     }
 }

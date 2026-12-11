@@ -1,0 +1,209 @@
+<div class="p-6 max-w-7xl mx-auto space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Maker-Checker Report</h1>
+      <p class="text-gray-500 text-sm mt-1">Oversight of pending requests and approval workflows</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+    <div class="flex flex-wrap items-end gap-4">
+      <div class="flex-1 min-w-[200px]">
+        <label class="block text-xs font-medium text-gray-700 mb-1">Period</label>
+        <select [(ngModel)]="presetId" (ngModelChange)="onPresetChange($event)" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+          <option *ngFor="let p of presets" [value]="p.id">{{ p.label }}</option>
+        </select>
+      </div>
+      
+      <!-- Custom Date Pickers -->
+      <ng-container *ngIf="presetId === 'custom'">
+        <div class="w-[140px]">
+          <label class="block text-xs font-medium text-gray-700 mb-1">Start Date</label>
+          <input type="date" [(ngModel)]="customStartDate" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+        </div>
+        <div class="w-[140px]">
+          <label class="block text-xs font-medium text-gray-700 mb-1">End Date</label>
+          <input type="date" [(ngModel)]="customEndDate" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+        </div>
+      </ng-container>
+
+      <div class="flex-1 min-w-[200px]">
+        <label class="block text-xs font-medium text-gray-700 mb-1">Maker (Requested By)</label>
+        <select [(ngModel)]="makerId" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+          <option value="">All Makers</option>
+          <option *ngFor="let u of users" [value]="u.id">{{u.fullName}}</option>
+        </select>
+      </div>
+      <div class="flex-1 min-w-[200px]">
+        <label class="block text-xs font-medium text-gray-700 mb-1">Checker (Action By)</label>
+        <select [(ngModel)]="checkerId" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+          <option value="">All Checkers</option>
+          <option *ngFor="let u of users" [value]="u.id">{{u.fullName}}</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button (click)="loadData()" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-blue-700 whitespace-nowrap">Filter</button>
+        <button (click)="clearFilters()" class="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md shadow-sm hover:bg-gray-200 whitespace-nowrap">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="flex justify-center p-12">
+    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+  </div>
+
+  <ng-container *ngIf="!loading && data">
+    <!-- KPIs -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center items-center">
+        <h3 class="text-gray-500 text-sm font-medium mb-1">Pending (in period)</h3>
+        <p class="text-3xl font-bold text-gray-800">{{ data.kpis.totalPending }}</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center items-center">
+        <h3 class="text-gray-500 text-sm font-medium mb-1">Total Requested</h3>
+        <p class="text-3xl font-bold text-blue-600">{{ data.kpis.totalRequested }}</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center items-center">
+        <h3 class="text-gray-500 text-sm font-medium mb-1">Total Approved</h3>
+        <p class="text-3xl font-bold text-green-600">{{ data.kpis.totalApproved }}</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center items-center">
+        <h3 class="text-gray-500 text-sm font-medium mb-1">Total Rejected</h3>
+        <p class="text-3xl font-bold text-red-600">{{ data.kpis.totalRejected }}</p>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <mat-tab-group class="bg-white rounded-xl shadow-sm border border-gray-200">
+      <mat-tab label="Pending Queue ({{data.pendingTransactions?.length || 0}})">
+        <div class="overflow-x-auto p-4">
+          <table mat-table [dataSource]="data.pendingTransactions" class="w-full">
+            <ng-container matColumnDef="module">
+              <th mat-header-cell *matHeaderCellDef>Module</th>
+              <td mat-cell *matCellDef="let r"><span class="px-2 py-1 bg-gray-100 rounded text-xs font-semibold">{{ r.module }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="description">
+              <th mat-header-cell *matHeaderCellDef>Description</th>
+              <td mat-cell *matCellDef="let r">{{ r.description }}</td>
+            </ng-container>
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef>Amount</th>
+              <td mat-cell *matCellDef="let r">{{ r.amount | number:'1.2-2' }} ETB</td>
+            </ng-container>
+            <ng-container matColumnDef="makerName">
+              <th mat-header-cell *matHeaderCellDef>Requested By (Maker)</th>
+              <td mat-cell *matCellDef="let r">{{ r.makerName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="requestedAt">
+              <th mat-header-cell *matHeaderCellDef>Requested On</th>
+              <td mat-cell *matCellDef="let r">{{ r.requestedAt | date:'short' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let r">
+                <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">{{r.status}}</span>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+          </table>
+          <div *ngIf="!data.pendingTransactions || data.pendingTransactions.length === 0" class="text-center py-8 text-gray-500">
+            No pending requests for this filter!
+          </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Processed / Approved ({{data.processedTransactions?.length || 0}})">
+        <div class="overflow-x-auto p-4">
+          <table mat-table [dataSource]="data.processedTransactions" class="w-full">
+            <ng-container matColumnDef="module">
+              <th mat-header-cell *matHeaderCellDef>Module</th>
+              <td mat-cell *matCellDef="let r"><span class="px-2 py-1 bg-gray-100 rounded text-xs font-semibold">{{ r.module }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="description">
+              <th mat-header-cell *matHeaderCellDef>Description</th>
+              <td mat-cell *matCellDef="let r">{{ r.description }}</td>
+            </ng-container>
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef>Amount</th>
+              <td mat-cell *matCellDef="let r">{{ r.amount | number:'1.2-2' }} ETB</td>
+            </ng-container>
+            <ng-container matColumnDef="makerName">
+              <th mat-header-cell *matHeaderCellDef>Maker</th>
+              <td mat-cell *matCellDef="let r">{{ r.makerName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="requestedAt">
+              <th mat-header-cell *matHeaderCellDef>Req Date</th>
+              <td mat-cell *matCellDef="let r">{{ r.requestedAt | date:'short' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="checkerName">
+              <th mat-header-cell *matHeaderCellDef>Checker</th>
+              <td mat-cell *matCellDef="let r">{{ r.checkerName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="actionAt">
+              <th mat-header-cell *matHeaderCellDef>Act Date</th>
+              <td mat-cell *matCellDef="let r">{{ r.actionAt | date:'short' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let r">
+                <span class="px-2 py-1 rounded-full text-xs font-semibold" 
+                      [ngClass]="r.status === 'REJECTED' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'">
+                  {{r.status}}
+                </span>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="processedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: processedColumns;"></tr>
+          </table>
+          <div *ngIf="!data.processedTransactions || data.processedTransactions.length === 0" class="text-center py-8 text-gray-500">
+            No processed transactions found for this filter.
+          </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Maker Productivity">
+        <div class="overflow-x-auto p-4">
+          <table mat-table [dataSource]="data.makerProductivity" class="w-full">
+            <ng-container matColumnDef="username">
+              <th mat-header-cell *matHeaderCellDef>Username</th>
+              <td mat-cell *matCellDef="let r">{{ r.username }}</td>
+            </ng-container>
+            <ng-container matColumnDef="fullName">
+              <th mat-header-cell *matHeaderCellDef>Full Name</th>
+              <td mat-cell *matCellDef="let r">{{ r.fullName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="count">
+              <th mat-header-cell *matHeaderCellDef>Total Requests (in period)</th>
+              <td mat-cell *matCellDef="let r">{{ r.count }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="userColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: userColumns;"></tr>
+          </table>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Checker Productivity">
+        <div class="overflow-x-auto p-4">
+          <table mat-table [dataSource]="data.checkerProductivity" class="w-full">
+            <ng-container matColumnDef="username">
+              <th mat-header-cell *matHeaderCellDef>Username</th>
+              <td mat-cell *matCellDef="let r">{{ r.username }}</td>
+            </ng-container>
+            <ng-container matColumnDef="fullName">
+              <th mat-header-cell *matHeaderCellDef>Full Name</th>
+              <td mat-cell *matCellDef="let r">{{ r.fullName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="count">
+              <th mat-header-cell *matHeaderCellDef>Total Processed (in period)</th>
+              <td mat-cell *matCellDef="let r">{{ r.count }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="userColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: userColumns;"></tr>
+          </table>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </ng-container>
+</div>

@@ -1,0 +1,386 @@
+<div class="flex flex-col w-full">
+  <!-- Dialog Header -->
+  <div class="px-6 py-4 flex items-center justify-between" style="background: linear-gradient(135deg, #065f46 0%, #047857 50%, #059669 100%);">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-white/20 shadow-inner">
+        <mat-icon class="text-white text-2xl">verified</mat-icon>
+      </div>
+      <div>
+        <h2 class="text-white font-bold text-lg m-0 tracking-tight">Approve Loan Application</h2>
+        <p class="text-xs m-0 text-emerald-100 mt-0.5">
+          Member: <strong class="text-white">{{ data.memberName || 'Member' }}</strong>
+          <span class="mx-2 opacity-60">&bull;</span>
+          Product: <span class="text-emerald-50">{{ data.loanTypeName || 'Loan Request' }}</span>
+        </p>
+      </div>
+    </div>
+    <button mat-icon-button (click)="onCancel()" class="text-white hover:bg-white/15 rounded-full">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="p-12 flex flex-col items-center justify-center gap-3 text-slate-500">
+    <mat-icon class="animate-spin text-emerald-600 text-3xl">sync</mat-icon>
+    <span class="text-sm font-medium">Loading loan approval details...</span>
+  </div>
+
+  <!-- Dialog Body -->
+  <mat-dialog-content *ngIf="!isLoading" class="p-6 space-y-6 bg-slate-50/60" [formGroup]="form">
+    
+    <!-- Section 1: Financial Context & Approved Amount Input -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+      <!-- 3 Key Metrics Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4 border-b border-slate-100">
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Requested Principal</span>
+          <div class="text-xl font-bold font-mono text-slate-900 mt-1">
+            {{ (data.request.requestedAmount || 0) | number:'1.2-2' }}
+            <span class="text-xs font-sans font-normal text-slate-500">ETB</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Member Total Savings</span>
+          <div class="text-xl font-bold font-mono text-emerald-700 mt-1">
+            {{ memberTotalSavings | number:'1.2-2' }}
+            <span class="text-xs font-sans font-normal text-emerald-600">ETB</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70 flex flex-col justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Fee Settlement Mode</span>
+          <div class="mt-1">
+            <span *ngIf="feeDeductionMode === 'ON_APPROVAL'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+              <mat-icon class="text-sm !w-4 !h-4 text-amber-700">receipt_long</mat-icon> Upfront (On Approval)
+            </span>
+            <span *ngIf="feeDeductionMode === 'ON_DISBURSEMENT'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-900 border border-blue-200">
+              <mat-icon class="text-sm !w-4 !h-4 text-blue-700">payments</mat-icon> On Disbursement
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Approved Amount Input Row -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-sm font-bold text-slate-800 flex items-center gap-1">
+            <span>Approved Principal Amount (ETB)</span>
+            <span class="text-red-500">*</span>
+          </label>
+          <span class="text-xs font-medium text-slate-500">
+            Cannot exceed requested: <strong>{{ (data.request.requestedAmount || 0) | number:'1.2-2' }} ETB</strong>
+          </span>
+        </div>
+
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <mat-icon class="text-xl">payments</mat-icon>
+          </div>
+          <input
+            type="number"
+            step="0.01"
+            min="1"
+            [max]="data.request.requestedAmount"
+            formControlName="approvedAmount"
+            class="w-full pl-11 pr-14 py-3 text-xl font-bold font-mono rounded-xl border-2 outline-none transition-all"
+            [ngClass]="form.get('approvedAmount')?.invalid ? 'border-red-400 bg-red-50/20 text-red-900 focus:border-red-500' : 'border-emerald-300 bg-emerald-50/15 text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100'"
+            placeholder="Enter approved amount"
+          />
+          <span class="absolute inset-y-0 right-0 pr-4 flex items-center font-bold text-sm text-slate-400">
+            ETB
+          </span>
+        </div>
+
+        <div *ngIf="form.get('approvedAmount')?.hasError('max')" class="text-xs font-semibold text-red-600 mt-1.5 flex items-center gap-1">
+          <mat-icon class="text-sm !w-4 !h-4">error</mat-icon>
+          <span>Approved amount cannot exceed requested amount of {{ (data.request.requestedAmount || 0) | number:'1.2-2' }} ETB.</span>
+        </div>
+        <div *ngIf="form.get('approvedAmount')?.hasError('min')" class="text-xs font-semibold text-red-600 mt-1.5 flex items-center gap-1">
+          <mat-icon class="text-sm !w-4 !h-4">error</mat-icon>
+          <span>Approved amount must be greater than 0.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: When ON_APPROVAL (Spacious Full-Width Fee Cards) -->
+    <div *ngIf="feeDeductionMode === 'ON_APPROVAL'" class="space-y-5">
+      
+      <!-- Informational Alert Banner -->
+      <div class="flex items-center justify-between bg-amber-50/90 border border-amber-200 rounded-2xl p-4 text-amber-950">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700">
+            <mat-icon>receipt_long</mat-icon>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold m-0 text-amber-950">Upfront Fee Settlement Required</h4>
+            <p class="text-xs text-amber-800 m-0 mt-0.5">SACCO policy mandates collecting service and insurance fees upon loan approval.</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-amber-800 block font-medium">Total Upfront Fees:</span>
+          <span class="text-lg font-bold font-mono text-amber-950">{{ totalFees | number:'1.2-2' }} ETB</span>
+        </div>
+      </div>
+
+      <!-- 1. Service Administration Fee Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-sm">
+              1
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-slate-800 m-0">Service Administration Fee</h4>
+              <p class="text-xs text-slate-500 m-0">{{ serviceFeeLabel }}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-bold font-mono text-slate-900 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+              {{ serviceFee | number:'1.2-2' }} <span class="text-xs font-normal text-slate-500">ETB</span>
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="serviceFee > 0" class="space-y-4">
+          <!-- Radio Source Selector -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Select Payment Method</label>
+            <mat-radio-group formControlName="serviceFeeSource" class="flex flex-wrap gap-6">
+              <mat-radio-button value="FROM_SAVING" color="primary">
+                <span class="text-sm font-medium text-slate-800">Deduct from Member Savings</span>
+              </mat-radio-button>
+              <mat-radio-button value="FROM_BANK" color="primary">
+                <span class="text-sm font-medium text-slate-800">Pay via Bank / Cash Account</span>
+              </mat-radio-button>
+            </mat-radio-group>
+          </div>
+
+          <!-- IF FROM_SAVING: Full width clean selector -->
+          <div *ngIf="form.get('serviceFeeSource')?.value === 'FROM_SAVING'" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Select Member Saving Account to Deduct <span class="text-red-500">*</span>
+            </label>
+            <mat-select formControlName="serviceFeeSavingTypeId" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm shadow-sm">
+              <mat-option *ngFor="let sb of savingBalances" [value]="sb.id">
+                <span class="font-semibold">{{ sb.name }}</span>
+                <span class="text-slate-500 ml-2">(Available Balance: {{ sb.balance | number:'1.2-2' }} ETB)</span>
+                <span *ngIf="sb.isMandatory" class="text-amber-600 font-medium ml-1.5">[Mandatory]</span>
+              </mat-option>
+            </mat-select>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-slate-500">Available balance in selected account:</span>
+              <span class="font-bold font-mono text-sm" [ngClass]="hasInsufficientSavingsForServiceFee ? 'text-red-600' : 'text-emerald-700'">
+                {{ serviceFeeSavingBalance | number:'1.2-2' }} ETB
+              </span>
+            </div>
+
+            <div *ngIf="hasInsufficientSavingsForServiceFee" class="mt-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <mat-icon class="text-base text-red-600">error_outline</mat-icon>
+              <span>Insufficient funds! Selected account balance (<strong>{{ serviceFeeSavingBalance | number:'1.2-2' }} ETB</strong>) cannot cover the fee of <strong>{{ serviceFee | number:'1.2-2' }} ETB</strong>.</span>
+            </div>
+          </div>
+
+          <!-- IF FROM_BANK: 2-column selector + reference -->
+          <div *ngIf="form.get('serviceFeeSource')?.value === 'FROM_BANK'" class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Receiving Bank / Cash Account <span class="text-red-500">*</span>
+              </label>
+              <mat-select formControlName="serviceFeeAccountId" placeholder="Choose receiving account" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm shadow-sm">
+                <mat-option *ngFor="let acc of bankAccounts" [value]="acc.id">
+                  <span class="font-medium">{{ acc.name }}</span>
+                  <span *ngIf="acc.accountNumber" class="text-slate-400 text-xs ml-1">({{ acc.accountNumber }})</span>
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Deposit Slip / Transaction Reference No.
+              </label>
+              <input
+                type="text"
+                formControlName="serviceFeeReferenceNo"
+                placeholder="e.g. SLIP-10824 or Check Number"
+                class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="serviceFee === 0" class="py-2 text-slate-500 text-sm italic">
+          No service fee is configured for this loan product.
+        </div>
+      </div>
+
+      <!-- 2. Loan Insurance Coverage Fee Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center font-bold text-sm">
+              2
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-slate-800 m-0">Loan Insurance Coverage Fee</h4>
+              <p class="text-xs text-slate-500 m-0">{{ insuranceFeeLabel }}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-bold font-mono text-slate-900 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+              {{ insuranceFee | number:'1.2-2' }} <span class="text-xs font-normal text-slate-500">ETB</span>
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="insuranceFee > 0" class="space-y-4">
+          <!-- Radio Source Selector -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Select Payment Method</label>
+            <mat-radio-group formControlName="insuranceFeeSource" class="flex flex-wrap gap-6">
+              <mat-radio-button value="FROM_SAVING" color="primary">
+                <span class="text-sm font-medium text-slate-800">Deduct from Member Savings</span>
+              </mat-radio-button>
+              <mat-radio-button value="FROM_BANK" color="primary">
+                <span class="text-sm font-medium text-slate-800">Pay via Bank / Cash Account</span>
+              </mat-radio-button>
+            </mat-radio-group>
+          </div>
+
+          <!-- IF FROM_SAVING: Full width clean selector -->
+          <div *ngIf="form.get('insuranceFeeSource')?.value === 'FROM_SAVING'" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Select Member Saving Account to Deduct <span class="text-red-500">*</span>
+            </label>
+            <mat-select formControlName="insuranceFeeSavingTypeId" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm shadow-sm">
+              <mat-option *ngFor="let sb of savingBalances" [value]="sb.id">
+                <span class="font-semibold">{{ sb.name }}</span>
+                <span class="text-slate-500 ml-2">(Available Balance: {{ sb.balance | number:'1.2-2' }} ETB)</span>
+                <span *ngIf="sb.isMandatory" class="text-amber-600 font-medium ml-1.5">[Mandatory]</span>
+              </mat-option>
+            </mat-select>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-slate-500">Available balance in selected account:</span>
+              <span class="font-bold font-mono text-sm" [ngClass]="hasInsufficientSavingsForInsuranceFee ? 'text-red-600' : 'text-emerald-700'">
+                {{ insuranceFeeSavingBalance | number:'1.2-2' }} ETB
+              </span>
+            </div>
+
+            <div *ngIf="hasInsufficientSavingsForInsuranceFee" class="mt-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <mat-icon class="text-base text-red-600">error_outline</mat-icon>
+              <span>Insufficient funds! Selected account balance (<strong>{{ insuranceFeeSavingBalance | number:'1.2-2' }} ETB</strong>) cannot cover the fee of <strong>{{ insuranceFee | number:'1.2-2' }} ETB</strong>.</span>
+            </div>
+          </div>
+
+          <!-- IF FROM_BANK: 2-column selector + reference -->
+          <div *ngIf="form.get('insuranceFeeSource')?.value === 'FROM_BANK'" class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Receiving Bank / Cash Account <span class="text-red-500">*</span>
+              </label>
+              <mat-select formControlName="insuranceFeeAccountId" placeholder="Choose receiving account" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm shadow-sm">
+                <mat-option *ngFor="let acc of bankAccounts" [value]="acc.id">
+                  <span class="font-medium">{{ acc.name }}</span>
+                  <span *ngIf="acc.accountNumber" class="text-slate-400 text-xs ml-1">({{ acc.accountNumber }})</span>
+                </mat-option>
+              </mat-select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Deposit Slip / Transaction Reference No.
+              </label>
+              <input
+                type="text"
+                formControlName="insuranceFeeReferenceNo"
+                placeholder="e.g. SLIP-10825 or Check Number"
+                class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="insuranceFee === 0" class="py-2 text-slate-500 text-sm italic">
+          No insurance fee is configured for this loan product.
+        </div>
+      </div>
+
+      <!-- Upfront Fees Settlement Summary Card -->
+      <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-900 block">Settlement Summary</span>
+            <div class="text-xl font-bold font-mono text-emerald-950 mt-0.5">
+              {{ totalFees | number:'1.2-2' }} <span class="text-xs font-normal text-emerald-700">ETB Total Upfront Fees</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div *ngIf="totalFromSavings > 0" class="bg-white border border-emerald-200 px-4 py-2 rounded-xl text-xs shadow-xs">
+              <span class="text-slate-500 block">Deducted from Savings:</span>
+              <strong class="text-emerald-800 font-mono text-sm">{{ totalFromSavings | number:'1.2-2' }} ETB</strong>
+            </div>
+            <div *ngIf="(totalFees - totalFromSavings) > 0" class="bg-white border border-blue-200 px-4 py-2 rounded-xl text-xs shadow-xs">
+              <span class="text-slate-500 block">Paid via Bank / Cash:</span>
+              <strong class="text-blue-800 font-mono text-sm">{{ (totalFees - totalFromSavings) | number:'1.2-2' }} ETB</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: When ON_DISBURSEMENT (Spacious Info Card) -->
+    <div *ngIf="feeDeductionMode === 'ON_DISBURSEMENT'" class="bg-blue-50/70 border border-blue-200 rounded-2xl p-5 space-y-4 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+          <mat-icon>info</mat-icon>
+        </div>
+        <div>
+          <h4 class="text-base font-bold text-blue-950 m-0">Fee Deduction Mode: On Disbursement</h4>
+          <p class="text-xs text-blue-800 m-0 mt-0.5">
+            Fees are not collected during approval. They will be automatically deducted from the disbursed payout upon loan release.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-blue-200/80 p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-sm text-slate-600">
+          <span>Approved Principal:</span>
+          <span class="font-bold font-mono text-slate-800">{{ (form.get('approvedAmount')?.value || 0) | number:'1.2-2' }} ETB</span>
+        </div>
+        <div class="flex items-center justify-between text-sm text-slate-600">
+          <span>Estimated Service Fee ({{ serviceFeeLabel }}):</span>
+          <span class="font-medium font-mono text-red-600">-{{ serviceFee | number:'1.2-2' }} ETB</span>
+        </div>
+        <div class="flex items-center justify-between text-sm text-slate-600">
+          <span>Estimated Insurance Fee ({{ insuranceFeeLabel }}):</span>
+          <span class="font-medium font-mono text-red-600">-{{ insuranceFee | number:'1.2-2' }} ETB</span>
+        </div>
+        <div class="h-px bg-slate-100 my-1"></div>
+        <div class="flex items-center justify-between text-base font-bold text-blue-950">
+          <span>Estimated Net Payout to Member:</span>
+          <span class="font-mono text-lg text-emerald-700">{{ netPayout | number:'1.2-2' }} ETB</span>
+        </div>
+      </div>
+    </div>
+  </mat-dialog-content>
+
+  <!-- Dialog Actions -->
+  <mat-dialog-actions align="end" class="px-6 py-4 bg-white border-t border-slate-200 gap-3 m-0">
+    <button mat-button (click)="onCancel()" class="px-5 py-2.5 text-slate-600 font-semibold text-sm rounded-lg hover:bg-slate-100 transition-colors">
+      Cancel
+    </button>
+    <button
+      mat-raised-button
+      (click)="onConfirm()"
+      [disabled]="!isFormValid"
+      class="px-7 py-2.5 font-bold text-sm text-white shadow-md rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+      style="background: linear-gradient(135deg, #059669, #047857);"
+    >
+      <mat-icon class="mr-1.5 text-base">check_circle</mat-icon> Approve Loan
+    </button>
+  </mat-dialog-actions>
+</div>
+

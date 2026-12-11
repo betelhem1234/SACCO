@@ -8,6 +8,10 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Store } from '@ngrx/store';
+import { ToastService } from '../../services/toast.service';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { VoucherService } from '../../services/voucher.service';
+import { VoucherDialogComponent } from '../voucher-dialog/voucher-dialog.component';
 import { combineLatest, map } from 'rxjs';
 
 import { Transfer, Member, SavingType, ShareTransfer } from '@sacco/shared-models';
@@ -16,6 +20,7 @@ import { selectAllTransfers } from '../../state/saving-transfer/transfers.select
 import { selectAllMembers } from '../../state/members/members.selectors';
 import { selectAllSavingTypes, selectAllAccounts } from '../../state/lookups/lookups.selectors';
 import { selectAllShareTransfers } from '../../state/share-transfer/share-transfers.selectors';
+import { selectPermissions } from '../../state/auth/auth.selectors';
 import { loadTransfers, deleteTransfer, approveTransfer, rejectTransfer, executeTransfer, payTransferFee } from '../../state/saving-transfer/transfers.actions';
 import { loadMembers } from '../../state/members/members.actions';
 import { loadShareTransfers, deleteShareTransfer } from '../../state/share-transfer/share-transfers.actions';
@@ -51,6 +56,8 @@ export class TransferComponent implements OnInit {
   private dialog = inject(MatDialog);
   private store = inject(Store<AppState>);
   private settingsService = inject(SettingsService);
+  private voucherService = inject(VoucherService);
+  private toastService = inject(ToastService);
 
   savingColumns: string[] = ['sourceMember', 'sourceType', 'destMember', 'destType', 'amount', 'fee', 'date', 'status', 'actions'];
   savingDataSource = new MatTableDataSource<EnrichedSavingTransfer>();
@@ -60,11 +67,14 @@ export class TransferComponent implements OnInit {
   shareDataSource = new MatTableDataSource<EnrichedShareTransfer>();
   @ViewChild('sharePaginator') sharePaginator!: MatPaginator;
 
+  permissions: string[] = [];
+
   ngOnInit(): void {
     this.store.dispatch(loadTransfers());
     this.store.dispatch(loadShareTransfers());
     this.store.dispatch(loadMembers());
     this.settingsService.load();
+    this.store.select(selectPermissions).subscribe(perms => this.permissions = perms);
 
     combineLatest([
       this.store.select(selectAllTransfers),
@@ -166,40 +176,71 @@ export class TransferComponent implements OnInit {
 
   deleteSavingTransfer(row: any) {
     if (this.savingLocked(row)) {
-      window.alert('Posted or approved transfers cannot be deleted.');
+      this.toastService.showError('Posted or approved transfers cannot be deleted.');
       return;
     }
-    if (!confirm(`Delete this saving transfer of ${row.amount} ETB from "${row.sourceMemberName}" to "${row.destMemberName}"?`)) return;
+    
     this.store.dispatch(deleteTransfer({ id: row.id }));
   }
 
   onApproveSavingTransfer(row: any) {
     if (this.feeFirst && this.feePayableFor(row) && row.status === 'PENDING' && !row.feePaidAt) {
-      window.alert('The service fee must be paid before the transfer can be approved.');
+      this.toastService.showError('The service fee must be paid before the transfer can be approved.');
       return;
     }
-    if (!confirm(`Approve this saving transfer of ${row.amount} ETB from "${row.sourceMemberName}" to "${row.destMemberName}"?`)) return;
+    
     this.store.dispatch(approveTransfer({ id: row.id }));
   }
 
   onPayFee(row: any) {
-    if (!confirm(`Record the service fee of ${(row.serviceFee ?? 0).toFixed(2)} ETB for this transfer from "${row.sourceMemberName}"?`)) return;
+    
     const reference = prompt('Fee reference (optional):')?.trim() || undefined;
     this.store.dispatch(payTransferFee({ id: row.id, feeReference: reference }));
   }
 
   onExecuteSavingTransfer(row: any) {
-    if (!confirm(`Execute this saving transfer of ${row.amount} ETB from "${row.sourceMemberName}" to "${row.destMemberName}"? This posts it to the ledger.`)) return;
-    this.store.dispatch(executeTransfer({ id: row.id }));
+    
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Execute Transfer', message: `Execute this saving transfer of ${row.amount} ETB? This posts it to the ledger.`, confirmText: 'Execute' } });
+    dialogRef.afterClosed().subscribe(res => {
+      if (res) {
+        this.store.dispatch(executeTransfer({ id: row.id }));
+      }
+    });
   }
 
   onRejectSavingTransfer(row: any) {
-    if (!confirm(`Reject this saving transfer of ${row.amount} ETB?`)) return;
+    
     this.store.dispatch(rejectTransfer({ id: row.id }));
   }
 
+
+
+  printSavingTransferVoucher(row: any) {
+    this.voucherService.generateVoucher(row.id, 'TRANSFER').subscribe({
+      next: (voucher: any) => {
+        this.dialog.open(VoucherDialogComponent, {
+          data: voucher,
+          width: '800px'
+        });
+      },
+      error: (err: any) => console.error('Failed to load voucher', err)
+    });
+  }
+
+  printShareTransferVoucher(row: any) {
+    this.voucherService.generateVoucher(row.id, 'SHARE_TRANSFER').subscribe({
+      next: (voucher: any) => {
+        this.dialog.open(VoucherDialogComponent, {
+          data: voucher,
+          width: '800px'
+        });
+      },
+      error: (err: any) => console.error('Failed to load voucher', err)
+    });
+  }
+
   deleteShareTransfer(row: any) {
-    if (!confirm('Delete this share transfer?')) return;
+    
     this.store.dispatch(deleteShareTransfer({ id: row.id }));
   }
 
@@ -214,15 +255,18 @@ export class TransferComponent implements OnInit {
   }
 
   canApprove(row: any): boolean {
-    return this.requiresApproval && (row.status === 'PENDING' || row.status === 'FEE_PAID');
+    return this.permissions.includes('TRANSFER_APPROVE')
+      && this.requiresApproval && (row.status === 'PENDING' || row.status === 'FEE_PAID');
   }
 
   canExecute(row: any): boolean {
-    return row.status === 'APPROVED' || (row.status === 'FEE_PAID' && !this.requiresApproval);
+    return this.permissions.includes('TRANSFER_EXECUTE')
+      && (row.status === 'APPROVED' || (row.status === 'FEE_PAID' && !this.requiresApproval));
   }
 
   canReject(row: any): boolean {
-    return row.status === 'PENDING' || row.status === 'FEE_PAID';
+    return this.permissions.includes('TRANSFER_REJECT')
+      && (row.status === 'PENDING' || row.status === 'FEE_PAID');
   }
 
   getStatusBadgeStyle(status?: string): Record<string, string> {

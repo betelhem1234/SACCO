@@ -1,0 +1,218 @@
+/* Supervisory Auditor Dashboard Styles */
+
+/* Action Badges */
+.action-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.action-badge mat-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.badge-add {
+  background-color: #ecfdf5;
+  color: #065f46;
+  border: 1.5px solid #a7f3d0;
+}
+
+.badge-edit {
+  background-color: #eff6ff;
+  color: #1e40af;
+  border: 1.5px solid #bfdbfe;
+}
+
+.badge-reverse {
+  background-color: #fffbeb;
+  color: #92400e;
+  border: 1.5px solid #fde68a;
+}
+
+.badge-delete {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border: 1.5px solid #fecaca;
+}
+
+.badge-approve {
+  background-color: #f0fdf4;
+  color: #166534;
+  border: 1.5px solid #bbf7d0;
+}
+
+.badge-print {
+  background-color: #faf5ff;
+  color: #6b21a8;
+  border: 1.5px solid #e9d5ff;
+}
+
+.badge-reject {
+  background-color: #fff1f2;
+  color: #9f1239;
+  border: 1.5px solid #fecdd3;
+}
+
+.badge-default {
+  background-color: #f8fafc;
+  color: #334155;
+  border: 1.5px solid #cbd5e1;
+}
+
+/* Executive KPI Cards */
+.kpi-card {
+  position: relative;
+  background-color: #ffffff;
+  border-radius: 1.25rem;
+  border: 1px solid #e2e8f0;
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+}
+
+.kpi-card.critical-alert {
+  border-color: #fca5a5;
+  background: linear-gradient(to bottom right, #ffffff, #fff5f5);
+}
+
+.kpi-card.warning-alert {
+  border-color: #fde68a;
+  background: linear-gradient(to bottom right, #ffffff, #fffdf2);
+}
+
+.kpi-card.healthy {
+  border-color: #a7f3d0;
+  background: linear-gradient(to bottom right, #ffffff, #f0fdf4);
+}
+
+/* Tab Switcher */
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 0.65rem;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.tab-btn.active {
+  background-color: #1e3a5f;
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.tab-btn:not(.active) {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.tab-btn:not(.active):hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Alert Item Card */
+.alert-card {
+  transition: all 0.15s ease;
+}
+
+.alert-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 4px 12px rgba(30, 58, 95, 0.06);
+}
+
+.alert-card.reviewed {
+  opacity: 0.6;
+  background-color: #f8fafc;
+}
+
+/* Diff Table */
+.diff-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.diff-table th {
+  background-color: #f8fafc;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #334155;
+  padding: 0.75rem 1rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.diff-table td {
+  padding: 0.8rem 1rem;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+
+.diff-row-changed {
+  background-color: #fffbeb;
+}
+
+.diff-row-changed:hover {
+  background-color: #fef3c7;
+}
+
+/* Scoreboard Avatar */
+.operator-avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  flex-shrink: 0;
+}
+
+/* Print Styles */
+@media print {
+  .print-hide,
+  button,
+  .quick-filters,
+  header .btn-group {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .kpi-card {
+    border: 1px solid #94a3b8 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+
+  .alert-card {
+    page-break-inside: avoid;
+  }
+}

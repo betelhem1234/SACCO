@@ -74,7 +74,7 @@ export class AccountClassificationListComponent implements OnInit, AfterViewInit
 
   onDelete(item: AccountClassification) {
     if (!item.id) return;
-    if (confirm(`Delete account classification "${item.name}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteAccountClassification({ id: item.id }));
     }
   }

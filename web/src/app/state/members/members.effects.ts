@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
 import { map, mergeMap, catchError, tap, switchMap } from 'rxjs/operators';
@@ -14,6 +15,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class MembersEffects {
+    private toastService = inject(ToastService);
     private actions$ = inject(Actions);
     private apiService = inject(ApiService);
 
@@ -59,10 +61,9 @@ export class MembersEffects {
                 this.apiService.addMember(action.member).pipe(
                     map((member: Member) => addMemberSuccess({ member })),
                     tap(() => {
-                        window.alert("Member successfully added");
+                        this.toastService.showSuccess("Member successfully added");
                     }),
                     catchError(error => {
-                        window.alert("Failed to add member!");
                         return of(addMemberFailure({ error }));
                     })
                 )
@@ -77,10 +78,9 @@ export class MembersEffects {
                 this.apiService.updateMember(action.member.id, action.member).pipe(
                     map((member: Member) => updateMemberSuccess({ member })),
                     tap(() => {
-                        window.alert("Member successfully updated");
+                        this.toastService.showSuccess("Member successfully updated");
                     }),
                     catchError(error => {
-                        window.alert("Failed to update member!");
                         return of(updateMemberFailure({ error }));
                     })
                 )
@@ -95,10 +95,9 @@ export class MembersEffects {
                 this.apiService.deleteMember(action.id).pipe(
                     map(() => deleteMemberSuccess({ id: action.id })),
                     tap(() => {
-                        window.alert("Member successfully deleted");
+                        this.toastService.showSuccess("Member successfully deleted");
                     }),
                     catchError(error => {
-                        window.alert("Failed to delete member!");
                         return of(deleteMemberFailure({ error }));
                     })
                 )

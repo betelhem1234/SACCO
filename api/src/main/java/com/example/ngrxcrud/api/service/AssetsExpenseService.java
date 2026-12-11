@@ -15,6 +15,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.ngrxcrud.api.model.ApprovalTransactionType;
+import com.example.ngrxcrud.api.util.SecurityUtil;
+import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -79,6 +82,10 @@ public class AssetsExpenseService {
     private AccountRepository accountRepository;
     @Autowired
     private JournalEntryService journalEntryService;
+    @Autowired
+    private NotificationService notificationService;
+    @Autowired(required = false)
+    private ApprovalLimitService approvalLimitService;
 
     // ─── Expense / purchase request workflow ───────────────────────────────
 
@@ -93,7 +100,12 @@ public class AssetsExpenseService {
         if (req.getRequestedDate() == null) req.setRequestedDate(now);
         req.setCreatedAt(now);
         req.setUpdatedAt(now);
-        return expenseRequestRepository.save(req);
+        ExpenseRequest saved = expenseRequestRepository.save(req);
+        notificationService.notifyApprovers("ACCOUNT_UPDATE", "EXPENSE_PENDING",
+                "Expense request pending approval",
+                "An expense/purchase request for '" + (saved.getTitle() != null ? saved.getTitle() : "Expense") + "' (" + saved.getAmount() + ") needs approval.",
+                "EXPENSE", saved.getId());
+        return saved;
     }
 
     @Transactional
@@ -142,11 +154,23 @@ public class AssetsExpenseService {
         if (!REQUEST_STATUS_PENDING.equals(req.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only pending requests can be approved");
         }
+        UUID approverId = SecurityUtil.currentUserId();
+        if (approvalLimitService != null && approverId != null) {
+            BigDecimal amt = req.getAmount() != null ? BigDecimal.valueOf(req.getAmount()) : BigDecimal.ZERO;
+            approvalLimitService.validateLimit(approverId,
+                    ApprovalTransactionType.EXPENSE_APPROVE,
+                    amt, req.getId().toString(), req.getTitle());
+        }
         req.setStatus(REQUEST_STATUS_APPROVED);
         req.setApprovedBy(approvedBy);
         req.setApprovedDate(System.currentTimeMillis());
         req.setUpdatedAt(System.currentTimeMillis());
-        return expenseRequestRepository.save(req);
+        ExpenseRequest saved = expenseRequestRepository.save(req);
+        notificationService.notifyApprovers("ACCOUNT_UPDATE", "EXPENSE_APPROVED",
+                "Expense request approved",
+                "The expense request for '" + (saved.getTitle() != null ? saved.getTitle() : "Expense") + "' (" + saved.getAmount() + ") was approved.",
+                "EXPENSE", saved.getId());
+        return saved;
     }
 
     @Transactional
@@ -157,7 +181,12 @@ public class AssetsExpenseService {
         }
         req.setStatus(REQUEST_STATUS_REJECTED);
         req.setUpdatedAt(System.currentTimeMillis());
-        return expenseRequestRepository.save(req);
+        ExpenseRequest saved = expenseRequestRepository.save(req);
+        notificationService.notifyApprovers("ACCOUNT_UPDATE", "EXPENSE_REJECTED",
+                "Expense request rejected",
+                "The expense request for '" + (saved.getTitle() != null ? saved.getTitle() : "Expense") + "' was rejected.",
+                "EXPENSE", saved.getId());
+        return saved;
     }
 
     /**
@@ -173,6 +202,13 @@ public class AssetsExpenseService {
         }
         if (paymentAccountId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a payment account");
+        }
+        UUID payerId = SecurityUtil.currentUserId();
+        if (approvalLimitService != null && payerId != null) {
+            BigDecimal amt = req.getAmount() != null ? BigDecimal.valueOf(req.getAmount()) : BigDecimal.ZERO;
+            approvalLimitService.validateLimit(payerId,
+                    ApprovalTransactionType.EXPENSE_PAY,
+                    amt, req.getId().toString(), req.getTitle());
         }
         req.setPaymentAccountId(paymentAccountId);
         req.setPaidDate(paidDate != null ? paidDate : System.currentTimeMillis());
@@ -204,6 +240,12 @@ public class AssetsExpenseService {
         } else {
             postGeneralExpense(req.getAmount(), req.getPaidDate(), paymentAccountId, req.getId(), req.getTitle());
         }
+
+        notificationService.notifyApprovers("ACCOUNT_UPDATE", "EXPENSE_PAID",
+                "Expense paid and posted",
+                "The expense for '" + (req.getTitle() != null ? req.getTitle() : "Expense") + "' (" + req.getAmount() + ") has been paid.",
+                "EXPENSE", req.getId());
+
         return req;
     }
 

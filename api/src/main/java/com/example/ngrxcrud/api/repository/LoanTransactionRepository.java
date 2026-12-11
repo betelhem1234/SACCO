@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface LoanTransactionRepository extends JpaRepository<LoanTransaction, UUID> {
     List<LoanTransaction> findByLoanId(UUID loanId);
+    void deleteByLoanIdAndTransactionType(UUID loanId, String transactionType);
 }

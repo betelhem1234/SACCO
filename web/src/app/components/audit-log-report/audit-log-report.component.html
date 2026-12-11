@@ -1,0 +1,1106 @@
+<div class="p-6 md:p-8 max-w-[1600px] mx-auto space-y-7">
+
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-gray-200/90 pb-6">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
+           style="background: linear-gradient(135deg, #1e3a5f, #2563eb);">
+        <mat-icon style="font-size:24px;width:24px;height:24px">history</mat-icon>
+      </div>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">Activity &amp; Audit Log Report</h1>
+        <p class="text-sm md:text-base text-gray-500 mt-0.5">Comprehensive audit trail of all operations: additions, edits, reversals, deletions, logins, prints &amp; exports.</p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-3 print-hide shrink-0">
+      <button (click)="loadLogs(); loadStats()" mat-stroked-button class="rounded-xl h-11 px-4 border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold text-sm">
+        <mat-icon class="mr-1.5 text-gray-500">refresh</mat-icon> Refresh
+      </button>
+      <button (click)="exportCsv()" mat-stroked-button class="rounded-xl h-11 px-4 border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold text-sm">
+        <mat-icon class="mr-1.5 text-emerald-600">download</mat-icon> Export CSV
+      </button>
+      <button (click)="printReport()" mat-flat-button class="rounded-xl h-11 px-5 text-white font-semibold text-sm shadow-xs"
+              style="background: linear-gradient(135deg, #1e3a5f, #2563eb);">
+        <mat-icon class="mr-1.5">print</mat-icon> Print Report
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Metric Summary Tiles (print-hide) -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 print-hide">
+    <div class="kpi-card bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+        <mat-icon style="font-size:24px;width:24px;height:24px">receipt_long</mat-icon>
+      </div>
+      <div>
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Events</p>
+        <p class="text-2xl md:text-3xl font-extrabold text-gray-900 mt-0.5">{{ stats.totalActivities | number }}</p>
+      </div>
+    </div>
+
+    <div class="kpi-card bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <mat-icon style="font-size:24px;width:24px;height:24px">vpn_key</mat-icon>
+      </div>
+      <div>
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Logins / Logouts</p>
+        <p class="text-2xl md:text-3xl font-extrabold text-emerald-700 mt-0.5">{{ (stats.totalLogins + stats.totalLogouts) | number }}</p>
+      </div>
+    </div>
+
+    <div class="kpi-card bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-xs flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+        <mat-icon style="font-size:24px;width:24px;height:24px">undo</mat-icon>
+      </div>
+      <div>
+        <p class="text-xs font-bold text-amber-800 uppercase tracking-wider">Reversals</p>
+        <p class="text-2xl md:text-3xl font-extrabold text-amber-700 mt-0.5">{{ stats.totalReversals | number }}</p>
+      </div>
+    </div>
+
+    <div class="kpi-card bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+        <mat-icon style="font-size:24px;width:24px;height:24px">edit_note</mat-icon>
+      </div>
+      <div>
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">CRUD Modifications</p>
+        <p class="text-2xl md:text-3xl font-extrabold text-indigo-700 mt-0.5">{{ (stats.totalAdds + stats.totalEdits + stats.totalDeletes) | number }}</p>
+      </div>
+    </div>
+
+    <div class="kpi-card bg-white p-5 rounded-2xl border border-gray-200/90 shadow-xs flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+        <mat-icon style="font-size:24px;width:24px;height:24px">local_printshop</mat-icon>
+      </div>
+      <div>
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Prints &amp; Exports</p>
+        <p class="text-2xl md:text-3xl font-extrabold text-purple-700 mt-0.5">{{ (stats.totalPrints + stats.totalExports) | number }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Card (print-hide) -->
+  <div class="bg-white rounded-2xl border border-gray-200/90 shadow-xs p-6 print-hide space-y-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <!-- Keyword Search -->
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Search Keyword</label>
+        <div class="relative">
+          <input [(ngModel)]="searchTerm" (keyup.enter)="applyFilters()" type="text"
+                 placeholder="Search user, entity, IP, description..."
+                 class="w-full pl-10 pr-9 h-11 text-sm border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50 hover:bg-white transition-colors">
+          <mat-icon class="absolute left-3 top-3 text-gray-400" style="font-size:20px;width:20px;height:20px">search</mat-icon>
+          <button *ngIf="searchTerm" (click)="clearSearch()" type="button" class="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600">
+            <mat-icon style="font-size:18px;width:18px;height:18px">cancel</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action Filter -->
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Activity Action</label>
+        <select [(ngModel)]="selectedAction" (change)="applyFilters()"
+                class="w-full px-3.5 h-11 text-sm font-medium border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+          <option *ngFor="let a of actionsList" [value]="a.value">{{ a.label }}</option>
+        </select>
+      </div>
+
+      <!-- Module Filter -->
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">System Module</label>
+        <select [(ngModel)]="selectedModule" (change)="applyFilters()"
+                class="w-full px-3.5 h-11 text-sm font-medium border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+          <option *ngFor="let m of modulesList" [value]="m.value">{{ m.label }}</option>
+        </select>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-end gap-2.5">
+        <button (click)="applyFilters()" mat-flat-button class="flex-1 rounded-xl h-11 text-white text-sm font-semibold shadow-xs" style="background:#1e3a5f">
+          <mat-icon class="mr-1">filter_list</mat-icon> Filter
+        </button>
+        <button (click)="resetFilters()" mat-stroked-button class="rounded-xl h-11 px-4 text-gray-700 text-sm font-semibold border-gray-300 hover:bg-gray-50">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Date Range Row -->
+    <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-100 text-sm text-gray-600">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-bold text-gray-700">Date Range:</span>
+        <input [(ngModel)]="startDate" (change)="applyFilters()" type="date"
+               class="px-3 h-9 text-sm font-medium border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+        <span class="text-gray-400 font-medium">to</span>
+        <input [(ngModel)]="endDate" (change)="applyFilters()" type="date"
+               class="px-3 h-9 text-sm font-medium border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider mr-1">Quick Range:</span>
+        <button (click)="setQuickDate('today')" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === 'today' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
+          Today
+        </button>
+        <button (click)="setQuickDate('7days')" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === '7days' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
+          Last 7 Days
+        </button>
+        <button (click)="setQuickDate('month')" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === 'month' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
+          This Month
+        </button>
+        <button (click)="setQuickDate('all')" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === 'all' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
+          All Time
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Log Table -->
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+    <!-- Loading overlay -->
+    <div *ngIf="loading" class="flex items-center justify-center p-16 bg-white/80">
+      <mat-spinner diameter="40"></mat-spinner>
+      <span class="ml-4 text-base text-gray-700 font-semibold">Loading activity audit logs...</span>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && logs.length === 0" class="p-16 text-center text-gray-500">
+      <mat-icon style="font-size:52px;width:52px;height:52px" class="text-gray-300 mb-3">find_in_page</mat-icon>
+      <p class="text-lg font-bold text-gray-800">No activity logs found</p>
+      <p class="text-sm text-gray-500 mt-1">Try adjusting the filter criteria or date range to view logged events.</p>
+    </div>
+
+    <!-- Table -->
+    <div *ngIf="!loading && logs.length > 0" class="overflow-x-auto">
+      <table class="w-full text-left text-sm text-gray-800">
+        <thead class="bg-gray-50/90 border-b border-gray-200 text-xs font-bold text-gray-600 uppercase tracking-wider">
+          <tr>
+            <th class="py-4 px-5">Date &amp; Time</th>
+            <th class="py-4 px-5">User / Performed By</th>
+            <th class="py-4 px-5">Action</th>
+            <th class="py-4 px-5">Module &amp; Entity</th>
+            <th class="py-4 px-5">Activity Description</th>
+            <th class="py-4 px-5">IP &amp; Status</th>
+            <th class="py-4 px-5 text-right print-hide">Inspection</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let log of logs" (click)="openDetails(log)" class="audit-row">
+
+            <!-- Timestamp -->
+            <td class="py-4 px-5 whitespace-nowrap">
+              <span class="font-bold text-gray-900 text-sm block">{{ log.timestamp | date:'mediumDate' }}</span>
+              <div class="flex items-center gap-1.5 mt-0.5 text-xs text-gray-500 font-medium">
+                <span>{{ log.timestamp | date:'shortTime' }}</span>
+                <span class="text-gray-300">&bull;</span>
+                <span class="text-blue-600 font-semibold">{{ getRelativeTime(log.timestamp) }}</span>
+              </div>
+            </td>
+
+            <!-- User -->
+            <td class="py-4 px-5 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-300 text-slate-700 text-sm font-bold flex items-center justify-center shrink-0 shadow-2xs">
+                  {{ getUserInitials(log.userFullName, log.username) }}
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-gray-900 leading-tight">{{ log.userFullName || log.username || 'System / Anonymous' }}</p>
+                  <p class="text-xs text-gray-500 mt-0.5" *ngIf="log.userFullName && log.username">{{ log.username }}</p>
+                </div>
+              </div>
+            </td>
+
+            <!-- Action Badge -->
+            <td class="py-4 px-5 whitespace-nowrap">
+              <span class="action-badge" [ngClass]="getActionClass(log.action)">
+                <mat-icon>{{ getActionIcon(log.action) }}</mat-icon>
+                {{ log.action }}
+              </span>
+            </td>
+
+            <!-- Module Tag -->
+            <td class="py-4 px-5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200/90 inline-block">
+                {{ log.module || 'GENERAL' }}
+              </span>
+              <span *ngIf="log.entityName" class="block text-xs font-semibold text-gray-600 mt-1">
+                {{ log.entityName }}
+              </span>
+            </td>
+
+            <!-- Description -->
+            <td class="py-4 px-5 max-w-md">
+              <p class="text-sm text-gray-900 font-medium leading-relaxed">{{ log.description }}</p>
+              <div *ngIf="log.entityId" class="mt-1">
+                <span class="font-mono text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
+                  ID: {{ log.entityId.slice(0, 8) }}...
+                </span>
+              </div>
+            </td>
+
+            <!-- IP Address & Status -->
+            <td class="py-4 px-5 whitespace-nowrap">
+              <span class="font-mono text-xs font-semibold text-gray-700 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md inline-block">
+                {{ log.ipAddress || '—' }}
+              </span>
+              <span class="block text-xs font-bold mt-1"
+                    [class.text-emerald-700]="(log.status || 'SUCCESS') === 'SUCCESS'"
+                    [class.text-rose-700]="log.status === 'FAILED'">
+                &bull; {{ log.status || 'SUCCESS' }}
+              </span>
+            </td>
+
+            <!-- Inspect Details Button -->
+            <td class="py-4 px-5 text-right whitespace-nowrap print-hide">
+              <button (click)="openDetails(log); $event.stopPropagation()"
+                      type="button"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/90 transition-colors shadow-2xs">
+                <mat-icon style="font-size:16px;width:16px;height:16px">visibility</mat-icon>
+                Inspect
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    <div *ngIf="!loading && logs.length > 0" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 border-t border-gray-100 text-sm text-gray-600 font-medium print-hide bg-gray-50/50">
+      <div>
+        Showing <span class="font-bold text-gray-900">{{ currentPage * pageSize + 1 }}</span>
+        to <span class="font-bold text-gray-900">{{ (currentPage + 1) * pageSize > totalElements ? totalElements : (currentPage + 1) * pageSize }}</span>
+        of <span class="font-bold text-gray-900">{{ totalElements | number }}</span> logged activities
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2">
+          <span>Rows per page:</span>
+          <select [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)" class="border border-gray-300 rounded-lg px-2.5 py-1 text-sm bg-white font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+            <option [value]="10">10</option>
+            <option [value]="20">20</option>
+            <option [value]="50">50</option>
+            <option [value]="100">100</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0" mat-icon-button class="disabled:opacity-30">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <span class="px-2 font-bold text-gray-800">Page {{ currentPage + 1 }} of {{ totalPages || 1 }}</span>
+          <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage + 1 >= totalPages" mat-icon-button class="disabled:opacity-30">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Inspection Modal (Expanded & Ultra-Legible) -->
+  <div *ngIf="detailModalOpen && selectedLog" class="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/60 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200 animate-in fade-in zoom-in duration-150">
+
+      <!-- Modal Header -->
+      <div class="px-7 py-5 border-b border-gray-200 bg-slate-50/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <span class="action-badge" [ngClass]="getActionClass(selectedLog.action)">
+            <mat-icon>{{ getActionIcon(selectedLog.action) }}</mat-icon>
+            {{ selectedLog.action }}
+          </span>
+          <div>
+            <h2 class="text-xl font-extrabold text-gray-900 tracking-tight leading-tight">Activity Log Inspection</h2>
+            <p class="text-sm text-gray-500 font-medium">{{ selectedLog.module || 'SYSTEM' }} &bull; {{ selectedLog.entityName || 'Entity Record' }}</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Tab Switcher -->
+          <div class="flex items-center bg-gray-200/80 p-1 rounded-xl gap-1">
+            <button type="button" class="tab-btn" [class.active]="activeModalTab === 'structured'" (click)="activeModalTab = 'structured'">
+              <mat-icon style="font-size:18px;width:18px;height:18px">view_quilt</mat-icon>
+              Structured View
+            </button>
+            <button type="button" class="tab-btn" [class.active]="activeModalTab === 'raw'" (click)="activeModalTab = 'raw'">
+              <mat-icon style="font-size:18px;width:18px;height:18px">code</mat-icon>
+              Raw Technical JSON
+            </button>
+          </div>
+
+          <button (click)="closeDetails()" mat-icon-button class="text-gray-400 hover:text-gray-700">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-7 md:p-8 overflow-y-auto space-y-6 text-sm text-gray-800">
+
+        <!-- Metadata Summary Box -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Date &amp; Time</p>
+            <p class="text-sm md:text-base font-bold text-slate-900 mt-1">{{ selectedLog.timestamp | date:'medium' }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Performed By</p>
+            <p class="text-sm md:text-base font-bold text-slate-900 mt-1 truncate" [title]="selectedLog.userFullName || selectedLog.username || 'System'">
+              {{ selectedLog.userFullName || '—' }} ({{ selectedLog.username || 'System' }})
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Module / Entity</p>
+            <p class="text-sm md:text-base font-bold text-slate-900 mt-1">{{ selectedLog.module || '—' }} &bull; {{ selectedLog.entityName || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">IP &amp; Execution Status</p>
+            <p class="font-mono text-sm md:text-base font-bold text-slate-900 mt-1">
+              {{ selectedLog.ipAddress || '—' }} &bull;
+              <span [class.text-emerald-700]="(selectedLog.status || 'SUCCESS') === 'SUCCESS'" [class.text-rose-700]="selectedLog.status === 'FAILED'">
+                {{ selectedLog.status || 'SUCCESS' }}
+              </span>
+            </p>
+          </div>
+
+          <!-- Entity ID Full Width -->
+          <div class="col-span-2 md:col-span-4" *ngIf="selectedLog.entityId">
+            <div class="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+              <div>
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Target Entity ID (UUID)</span>
+                <span class="font-mono text-sm font-bold text-slate-900 select-all">{{ selectedLog.entityId }}</span>
+              </div>
+              <button (click)="copyEntityId(selectedLog.entityId, $event)"
+                      type="button"
+                      class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition-colors">
+                <mat-icon style="font-size:16px;width:16px;height:16px">{{ copiedEntityId ? 'check' : 'content_copy' }}</mat-icon>
+                {{ copiedEntityId ? 'Copied!' : 'Copy ID' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description Box -->
+        <div class="p-4 md:p-5 bg-blue-50/80 border border-blue-200 rounded-2xl text-blue-950 font-medium text-sm md:text-base leading-relaxed flex items-start gap-3.5 shadow-2xs">
+          <mat-icon class="text-blue-600 shrink-0 mt-0.5" style="font-size:22px;width:22px;height:22px">info</mat-icon>
+          <div>{{ selectedLog.description }}</div>
+        </div>
+
+        <!-- ================= STRUCTURED VIEW ================= -->
+        <div *ngIf="activeModalTab === 'structured'" class="space-y-6">
+
+          <!-- 1. EDIT / UPDATE ACTION: Detailed Side-by-Side Diff Table -->
+          <div *ngIf="isEdit(selectedLog.action)" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-200">
+              <div class="flex items-center gap-3">
+                <span class="font-extrabold text-gray-900 text-base">Field-by-Field Value Differences</span>
+                <span *ngIf="getChangedCount(selectedLog.oldValues, selectedLog.newValues) > 0"
+                      class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                  {{ getChangedCount(selectedLog.oldValues, selectedLog.newValues) }} field(s) modified
+                </span>
+                <span *ngIf="getChangedCount(selectedLog.oldValues, selectedLog.newValues) === 0"
+                      class="px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200">
+                  No changes detected
+                </span>
+              </div>
+
+              <!-- Filter Toggle -->
+              <label class="flex items-center gap-2 cursor-pointer text-sm font-semibold text-gray-700 select-none">
+                <input type="checkbox" [(ngModel)]="showOnlyModified" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                Show modified fields only
+              </label>
+            </div>
+
+            <!-- Search Filter Bar for Diff -->
+            <div *ngIf="getFieldDiffs(selectedLog.oldValues, selectedLog.newValues).length > 4" class="relative">
+              <mat-icon class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px;width:18px;height:18px">search</mat-icon>
+              <input type="text" [(ngModel)]="propertySearchTerm" placeholder="Filter fields by name, key, or value..."
+                     class="w-full pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs" />
+              <button *ngIf="propertySearchTerm" (click)="propertySearchTerm = ''" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
+              </button>
+            </div>
+
+            <!-- Diff Table -->
+            <div *ngIf="getFieldDiffs(selectedLog.oldValues, selectedLog.newValues).length > 0; else noDiffFallback"
+                 class="overflow-hidden rounded-2xl border border-gray-200 shadow-xs bg-white">
+              <table class="diff-table">
+                <thead>
+                  <tr>
+                    <th class="w-1/3">Property / Field</th>
+                    <th class="w-1/3 text-rose-900 bg-rose-50/90 border-b-2 border-rose-200">
+                      <span class="inline-flex items-center gap-1.5">
+                        <mat-icon style="font-size:16px;width:16px;height:16px">history</mat-icon>
+                        Prior State (Old Value)
+                      </span>
+                    </th>
+                    <th class="w-1/3 text-emerald-900 bg-emerald-50/90 border-b-2 border-emerald-200">
+                      <span class="inline-flex items-center gap-1.5">
+                        <mat-icon style="font-size:16px;width:16px;height:16px">check_circle</mat-icon>
+                        Updated State (New Value)
+                      </span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 bg-white">
+                  <tr *ngFor="let diff of getFilteredFieldDiffs(selectedLog.oldValues, selectedLog.newValues)"
+                      [class.diff-row-changed]="diff.changed">
+                    <td>
+                      <div class="flex items-center gap-2">
+                        <span *ngIf="diff.changed" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" matTooltip="Modified Value"></span>
+                        <span class="font-bold text-gray-900 text-sm">{{ diff.label }}</span>
+                      </div>
+                      <span class="block text-xs text-gray-400 font-mono mt-0.5">{{ diff.key }}</span>
+                    </td>
+                    <td>
+                      <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 text-rose-950 font-mono text-xs md:text-sm leading-relaxed"
+                           [class.line-through]="diff.changed">
+                        <div class="flex items-center justify-between mb-1" *ngIf="diff.changed">
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-200 text-rose-800 uppercase">Prior</span>
+                        </div>
+                        <span class="break-words whitespace-pre-wrap">{{ diff.oldVal }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-emerald-950 font-mono text-xs md:text-sm leading-relaxed"
+                           [class.font-bold]="diff.changed">
+                        <div class="flex items-center justify-between mb-1" *ngIf="diff.changed">
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-800 uppercase">Updated</span>
+                        </div>
+                        <span class="break-words whitespace-pre-wrap">{{ diff.newVal }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr *ngIf="getFilteredFieldDiffs(selectedLog.oldValues, selectedLog.newValues).length === 0">
+                    <td colspan="3" class="py-8 text-center text-slate-500 text-sm font-medium">
+                      No fields match "{{ propertySearchTerm }}".
+                      <button (click)="propertySearchTerm = ''" class="text-blue-600 hover:underline font-bold ml-1">Clear search</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-template #noDiffFallback>
+              <div class="p-6 bg-gray-50 rounded-2xl text-center text-gray-600 font-medium">
+                No field-level diff could be generated. Inspect the Raw Technical JSON tab for raw payload data.
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- 2. REVERSE ACTION: Dedicated Reversal State Card & Comparison Table -->
+          <div *ngIf="isReverse(selectedLog.action)" class="space-y-5">
+            <div class="p-5 bg-amber-50 border border-amber-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-center gap-3 text-amber-950">
+                <mat-icon class="text-amber-600" style="font-size:28px;width:28px;height:28px">undo</mat-icon>
+                <div>
+                  <h3 class="font-extrabold text-base">Transaction Reversal Summary</h3>
+                  <p class="text-xs md:text-sm text-amber-800 mt-0.5">This action reversed a previously posted or approved transaction back to a prior or pending stage.</p>
+                </div>
+              </div>
+              <span class="action-badge badge-reverse text-sm">REVERSED</span>
+            </div>
+
+            <!-- Comparison Table if both old and new exist -->
+            <div *ngIf="getProperties(selectedLog.oldValues).length > 0 && getProperties(selectedLog.newValues).length > 0; else singleReverseView"
+                 class="overflow-hidden rounded-2xl border border-slate-200 shadow-xs bg-white">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200">
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-1/3">Property / Field</th>
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-rose-900 bg-rose-50/80 w-1/3 border-b-2 border-rose-200">Reversed State (Prior)</th>
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-emerald-900 bg-emerald-50/80 w-1/3 border-b-2 border-emerald-200">Restored State & Notes</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr *ngFor="let diff of getFilteredFieldDiffs(selectedLog.oldValues, selectedLog.newValues)" [class.bg-slate-50/50]="diff.changed">
+                    <td class="py-3.5 px-5 align-middle">
+                      <span class="font-bold text-slate-900 text-sm block">{{ diff.label }}</span>
+                      <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ diff.key }}</span>
+                    </td>
+                    <td class="py-3.5 px-5 align-middle font-mono text-xs md:text-sm text-slate-800">
+                      {{ diff.oldVal }}
+                    </td>
+                    <td class="py-3.5 px-5 align-middle font-mono text-xs md:text-sm text-slate-800 font-bold">
+                      {{ diff.newVal }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Single State Fallback for Reversal -->
+            <ng-template #singleReverseView>
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                    <mat-icon class="text-amber-600" style="font-size:18px;width:18px;height:18px">receipt_long</mat-icon>
+                    Reversed Record Snapshot Attributes
+                  </h4>
+                  <button (click)="copyPropertiesAsJson(selectedLog.oldValues || selectedLog.newValues)" type="button"
+                          class="px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs">
+                    <mat-icon style="font-size:15px;width:15px;height:15px">content_copy</mat-icon>
+                    Copy as JSON
+                  </button>
+                </div>
+
+                <div *ngIf="getProperties(selectedLog.oldValues || selectedLog.newValues).length > 0; else rawRevFallback"
+                     class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-2/5 sm:w-1/3">Property / Field</th>
+                        <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-3/5 sm:w-2/3">Recorded Value</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr *ngFor="let prop of getFilteredProperties(selectedLog.oldValues || selectedLog.newValues); let odd = odd"
+                          [class.bg-slate-50/50]="odd" class="hover:bg-blue-50/40 transition-colors">
+                        <td class="py-3.5 px-5 align-middle">
+                          <span class="font-bold text-slate-900 text-sm block leading-tight">{{ prop.label }}</span>
+                          <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ prop.key }}</span>
+                        </td>
+                        <td class="py-3.5 px-5 align-middle">
+                          <ng-container *ngIf="prop.type === 'status'">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs" [ngClass]="getStatusBadgeClass(prop.value)">
+                              <span class="w-1.5 h-1.5 rounded-full" [ngClass]="getStatusDotClass(prop.value)"></span>
+                              {{ prop.value }}
+                            </span>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'currency'">
+                            <span class="font-mono font-extrabold text-slate-900 text-sm md:text-base">{{ prop.value }}</span>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'date'">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <div class="flex items-center gap-1.5 text-slate-900 font-semibold text-sm">
+                                <mat-icon class="text-slate-400" style="font-size:16px;width:16px;height:16px">calendar_today</mat-icon>
+                                <span>{{ prop.value }}</span>
+                              </div>
+                              <span *ngIf="prop.secondaryValue" class="text-[11px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                                {{ prop.secondaryValue }}
+                              </span>
+                            </div>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'uuid'">
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg max-w-full">
+                              <span class="font-mono text-xs font-bold text-slate-800 select-all truncate">{{ prop.value }}</span>
+                              <button (click)="copyPropertyValue(prop.value, prop.key, $event)" type="button" class="text-slate-400 hover:text-slate-700">
+                                <mat-icon style="font-size:15px;width:15px;height:15px">{{ copiedPropKey === prop.key ? 'check' : 'content_copy' }}</mat-icon>
+                              </button>
+                            </div>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'empty'">
+                            <span class="text-slate-300 font-bold text-base">—</span>
+                            <span class="text-xs text-slate-400 italic ml-2">Empty / Not set</span>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'text'">
+                            <span class="text-sm font-medium text-slate-800 break-words">{{ prop.value }}</span>
+                          </ng-container>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <ng-template #rawRevFallback>
+                  <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 font-mono text-sm">
+                    {{ selectedLog.oldValues || selectedLog.newValues || 'No reversal details available.' }}
+                  </div>
+                </ng-template>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- 3. ADD / CREATE ACTION: Newly Created Record Attributes (Row-by-Row Table) -->
+          <div *ngIf="isAdd(selectedLog.action)" class="space-y-4">
+            <!-- Banner & Toolbar -->
+            <div class="p-4 md:p-5 bg-emerald-50/80 border border-emerald-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-emerald-950">
+              <div class="flex items-center gap-3">
+                <mat-icon class="text-emerald-600" style="font-size:26px;width:26px;height:26px">add_circle</mat-icon>
+                <div>
+                  <h3 class="font-extrabold text-base">Newly Created Record Snapshot</h3>
+                  <p class="text-xs md:text-sm text-emerald-800 mt-0.5">Complete data attributes captured immediately following record creation.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-3 py-1 bg-emerald-100/90 text-emerald-900 border border-emerald-300 rounded-full text-xs font-bold">
+                  {{ getProperties(selectedLog.newValues).length }} attributes recorded
+                </span>
+                <button (click)="copyPropertiesAsJson(selectedLog.newValues)" type="button"
+                        class="px-3 py-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs">
+                  <mat-icon style="font-size:15px;width:15px;height:15px">content_copy</mat-icon>
+                  Copy as JSON
+                </button>
+              </div>
+            </div>
+
+            <!-- Search Filter Bar -->
+            <div *ngIf="getProperties(selectedLog.newValues).length > 4" class="relative">
+              <mat-icon class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px;width:18px;height:18px">search</mat-icon>
+              <input type="text" [(ngModel)]="propertySearchTerm" placeholder="Filter attributes by name, key, or value..."
+                     class="w-full pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs" />
+              <button *ngIf="propertySearchTerm" (click)="propertySearchTerm = ''" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
+              </button>
+            </div>
+
+            <!-- Row-by-Row Table -->
+            <div *ngIf="getProperties(selectedLog.newValues).length > 0; else rawAddView"
+                 class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200">
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-2/5 sm:w-1/3">
+                      Property / Field
+                    </th>
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-3/5 sm:w-2/3">
+                      Recorded Value
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr *ngFor="let prop of getFilteredProperties(selectedLog.newValues); let odd = odd"
+                      [class.bg-slate-50/50]="odd"
+                      class="hover:bg-blue-50/40 transition-colors">
+                    <!-- Field Column -->
+                    <td class="py-3.5 px-5 align-middle">
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 text-sm leading-tight">{{ prop.label }}</span>
+                      </div>
+                      <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ prop.key }}</span>
+                    </td>
+
+                    <!-- Value Column -->
+                    <td class="py-3.5 px-5 align-middle">
+                      <!-- Status Badge -->
+                      <ng-container *ngIf="prop.type === 'status'">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
+                              [ngClass]="getStatusBadgeClass(prop.value)">
+                          <span class="w-1.5 h-1.5 rounded-full" [ngClass]="getStatusDotClass(prop.value)"></span>
+                          {{ prop.value }}
+                        </span>
+                      </ng-container>
+
+                      <!-- Currency -->
+                      <ng-container *ngIf="prop.type === 'currency'">
+                        <span class="font-mono font-extrabold text-slate-900 text-sm md:text-base tracking-tight">{{ prop.value }}</span>
+                      </ng-container>
+
+                      <!-- Date & Time -->
+                      <ng-container *ngIf="prop.type === 'date'">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <div class="flex items-center gap-1.5 text-slate-900 font-semibold text-sm">
+                            <mat-icon class="text-slate-400" style="font-size:16px;width:16px;height:16px">calendar_today</mat-icon>
+                            <span>{{ prop.value }}</span>
+                          </div>
+                          <span *ngIf="prop.secondaryValue" class="text-[11px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                            Epoch: {{ prop.secondaryValue }}
+                          </span>
+                        </div>
+                      </ng-container>
+
+                      <!-- UUID / Identifier -->
+                      <ng-container *ngIf="prop.type === 'uuid'">
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg max-w-full group shadow-2xs">
+                          <span class="font-mono text-xs font-bold text-slate-800 select-all truncate">{{ prop.value }}</span>
+                          <button (click)="copyPropertyValue(prop.value, prop.key, $event)"
+                                  type="button"
+                                  class="text-slate-400 hover:text-slate-700 transition-colors shrink-0"
+                                  [title]="'Copy ' + prop.label">
+                            <mat-icon style="font-size:15px;width:15px;height:15px">
+                              {{ copiedPropKey === prop.key ? 'check' : 'content_copy' }}
+                            </mat-icon>
+                          </button>
+                        </div>
+                        <span *ngIf="copiedPropKey === prop.key" class="text-xs text-emerald-600 font-bold ml-2 animate-in fade-in">Copied!</span>
+                      </ng-container>
+
+                      <!-- Boolean -->
+                      <ng-container *ngIf="prop.type === 'boolean'">
+                        <span class="px-2.5 py-0.5 rounded-md text-xs font-bold inline-block"
+                              [class.bg-emerald-100]="prop.value === 'True'" [class.text-emerald-800]="prop.value === 'True'"
+                              [class.bg-rose-100]="prop.value === 'False'" [class.text-rose-800]="prop.value === 'False'">
+                          {{ prop.value }}
+                        </span>
+                      </ng-container>
+
+                      <!-- Empty / Null -->
+                      <ng-container *ngIf="prop.type === 'empty'">
+                        <span class="text-slate-300 font-bold text-base select-none">—</span>
+                        <span class="text-xs text-slate-400 italic ml-2">Empty / Not set</span>
+                      </ng-container>
+
+                      <!-- Regular Text -->
+                      <ng-container *ngIf="prop.type === 'text'">
+                        <span class="text-sm font-medium text-slate-800 break-words leading-relaxed">{{ prop.value }}</span>
+                      </ng-container>
+                    </td>
+                  </tr>
+
+                  <!-- No matching filter results row -->
+                  <tr *ngIf="getFilteredProperties(selectedLog.newValues).length === 0">
+                    <td colspan="2" class="py-8 text-center text-slate-500 text-sm font-medium">
+                      No properties match "{{ propertySearchTerm }}".
+                      <button (click)="propertySearchTerm = ''" class="text-blue-600 hover:underline font-bold ml-1">Clear search</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-template #rawAddView>
+              <div class="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 font-medium text-sm leading-relaxed flex items-start gap-3">
+                <mat-icon class="text-slate-400 shrink-0 mt-0.5">info</mat-icon>
+                <div class="whitespace-pre-wrap break-words">{{ selectedLog.newValues || 'No snapshot attributes recorded.' }}</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- 4. DELETE ACTION: Deleted Record Snapshot (Row-by-Row Table) -->
+          <div *ngIf="isDelete(selectedLog.action)" class="space-y-4">
+            <!-- Banner & Toolbar -->
+            <div class="p-4 md:p-5 bg-rose-50/80 border border-rose-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-rose-950">
+              <div class="flex items-center gap-3">
+                <mat-icon class="text-rose-600" style="font-size:26px;width:26px;height:26px">delete_forever</mat-icon>
+                <div>
+                  <h3 class="font-extrabold text-base">Deleted Record Snapshot</h3>
+                  <p class="text-xs md:text-sm text-rose-800 mt-0.5">Record attributes preserved exactly as they existed prior to permanent deletion.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-3 py-1 bg-rose-100/90 text-rose-900 border border-rose-300 rounded-full text-xs font-bold">
+                  {{ getProperties(selectedLog.oldValues).length }} attributes preserved
+                </span>
+                <button (click)="copyPropertiesAsJson(selectedLog.oldValues)" type="button"
+                        class="px-3 py-1 bg-white hover:bg-rose-100 text-rose-900 border border-rose-300 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs">
+                  <mat-icon style="font-size:15px;width:15px;height:15px">content_copy</mat-icon>
+                  Copy as JSON
+                </button>
+              </div>
+            </div>
+
+            <!-- Search Filter Bar -->
+            <div *ngIf="getProperties(selectedLog.oldValues).length > 4" class="relative">
+              <mat-icon class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px;width:18px;height:18px">search</mat-icon>
+              <input type="text" [(ngModel)]="propertySearchTerm" placeholder="Filter attributes by name, key, or value..."
+                     class="w-full pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs" />
+              <button *ngIf="propertySearchTerm" (click)="propertySearchTerm = ''" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
+              </button>
+            </div>
+
+            <!-- Row-by-Row Table -->
+            <div *ngIf="getProperties(selectedLog.oldValues).length > 0; else rawDeleteView"
+                 class="overflow-hidden rounded-2xl border border-rose-200 bg-white shadow-xs">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-rose-50/60 border-b border-rose-200">
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-rose-900 w-2/5 sm:w-1/3">
+                      Property / Field
+                    </th>
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-rose-900 w-3/5 sm:w-2/3">
+                      Deleted Value
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-rose-100">
+                  <tr *ngFor="let prop of getFilteredProperties(selectedLog.oldValues); let odd = odd"
+                      [class.bg-rose-50/20]="odd"
+                      class="hover:bg-rose-50/40 transition-colors">
+                    <!-- Field Column -->
+                    <td class="py-3.5 px-5 align-middle">
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 text-sm leading-tight">{{ prop.label }}</span>
+                      </div>
+                      <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ prop.key }}</span>
+                    </td>
+
+                    <!-- Value Column -->
+                    <td class="py-3.5 px-5 align-middle">
+                      <!-- Status Badge -->
+                      <ng-container *ngIf="prop.type === 'status'">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
+                              [ngClass]="getStatusBadgeClass(prop.value)">
+                          <span class="w-1.5 h-1.5 rounded-full" [ngClass]="getStatusDotClass(prop.value)"></span>
+                          {{ prop.value }}
+                        </span>
+                      </ng-container>
+
+                      <!-- Currency -->
+                      <ng-container *ngIf="prop.type === 'currency'">
+                        <span class="font-mono font-extrabold text-rose-950 text-sm md:text-base tracking-tight">{{ prop.value }}</span>
+                      </ng-container>
+
+                      <!-- Date & Time -->
+                      <ng-container *ngIf="prop.type === 'date'">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <div class="flex items-center gap-1.5 text-slate-900 font-semibold text-sm">
+                            <mat-icon class="text-slate-400" style="font-size:16px;width:16px;height:16px">calendar_today</mat-icon>
+                            <span>{{ prop.value }}</span>
+                          </div>
+                          <span *ngIf="prop.secondaryValue" class="text-[11px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                            Epoch: {{ prop.secondaryValue }}
+                          </span>
+                        </div>
+                      </ng-container>
+
+                      <!-- UUID / Identifier -->
+                      <ng-container *ngIf="prop.type === 'uuid'">
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg max-w-full group shadow-2xs">
+                          <span class="font-mono text-xs font-bold text-slate-800 select-all truncate">{{ prop.value }}</span>
+                          <button (click)="copyPropertyValue(prop.value, prop.key, $event)"
+                                  type="button"
+                                  class="text-slate-400 hover:text-slate-700 transition-colors shrink-0"
+                                  [title]="'Copy ' + prop.label">
+                            <mat-icon style="font-size:15px;width:15px;height:15px">
+                              {{ copiedPropKey === prop.key ? 'check' : 'content_copy' }}
+                            </mat-icon>
+                          </button>
+                        </div>
+                        <span *ngIf="copiedPropKey === prop.key" class="text-xs text-emerald-600 font-bold ml-2 animate-in fade-in">Copied!</span>
+                      </ng-container>
+
+                      <!-- Boolean -->
+                      <ng-container *ngIf="prop.type === 'boolean'">
+                        <span class="px-2.5 py-0.5 rounded-md text-xs font-bold inline-block"
+                              [class.bg-emerald-100]="prop.value === 'True'" [class.text-emerald-800]="prop.value === 'True'"
+                              [class.bg-rose-100]="prop.value === 'False'" [class.text-rose-800]="prop.value === 'False'">
+                          {{ prop.value }}
+                        </span>
+                      </ng-container>
+
+                      <!-- Empty / Null -->
+                      <ng-container *ngIf="prop.type === 'empty'">
+                        <span class="text-slate-300 font-bold text-base select-none">—</span>
+                        <span class="text-xs text-slate-400 italic ml-2">Empty / Not set</span>
+                      </ng-container>
+
+                      <!-- Regular Text -->
+                      <ng-container *ngIf="prop.type === 'text'">
+                        <span class="text-sm font-medium text-slate-800 break-words leading-relaxed">{{ prop.value }}</span>
+                      </ng-container>
+                    </td>
+                  </tr>
+
+                  <!-- No matching filter results row -->
+                  <tr *ngIf="getFilteredProperties(selectedLog.oldValues).length === 0">
+                    <td colspan="2" class="py-8 text-center text-slate-500 text-sm font-medium">
+                      No properties match "{{ propertySearchTerm }}".
+                      <button (click)="propertySearchTerm = ''" class="text-blue-600 hover:underline font-bold ml-1">Clear search</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-template #rawDeleteView>
+              <div class="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 font-medium text-sm leading-relaxed flex items-start gap-3">
+                <mat-icon class="text-slate-400 shrink-0 mt-0.5">info</mat-icon>
+                <div class="whitespace-pre-wrap break-words">{{ selectedLog.oldValues || 'No prior record snapshot available.' }}</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- 5. OTHER ACTIONS: Auth, Approvals, Print, General Operations (Row-by-Row Table) -->
+          <div *ngIf="!isEdit(selectedLog.action) && !isReverse(selectedLog.action) && !isAdd(selectedLog.action) && !isDelete(selectedLog.action)"
+               class="space-y-4">
+            <div *ngIf="selectedLog.newValues || selectedLog.oldValues; else standardActionNote" class="space-y-4">
+              <!-- Toolbar -->
+              <div class="p-4 md:p-5 bg-slate-100/80 border border-slate-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-slate-900">
+                <div class="flex items-center gap-3">
+                  <mat-icon class="text-blue-600" style="font-size:26px;width:26px;height:26px">assignment</mat-icon>
+                  <div>
+                    <h3 class="font-extrabold text-base">Operation Payload &amp; Recorded Attributes</h3>
+                    <p class="text-xs md:text-sm text-slate-600 mt-0.5">All details and contextual parameters associated with this activity event.</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0" *ngIf="getProperties(selectedLog.newValues || selectedLog.oldValues).length > 0">
+                  <span class="px-3 py-1 bg-slate-200 text-slate-800 border border-slate-300 rounded-full text-xs font-bold">
+                    {{ getProperties(selectedLog.newValues || selectedLog.oldValues).length }} attributes
+                  </span>
+                  <button (click)="copyPropertiesAsJson(selectedLog.newValues || selectedLog.oldValues)" type="button"
+                          class="px-3 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs">
+                    <mat-icon style="font-size:15px;width:15px;height:15px">content_copy</mat-icon>
+                    Copy as JSON
+                  </button>
+                </div>
+              </div>
+
+              <!-- Search Filter Bar -->
+              <div *ngIf="getProperties(selectedLog.newValues || selectedLog.oldValues).length > 4" class="relative">
+                <mat-icon class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px;width:18px;height:18px">search</mat-icon>
+                <input type="text" [(ngModel)]="propertySearchTerm" placeholder="Filter attributes by name, key, or value..."
+                       class="w-full pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs" />
+                <button *ngIf="propertySearchTerm" (click)="propertySearchTerm = ''" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
+                </button>
+              </div>
+
+              <!-- Row-by-Row Table -->
+              <div *ngIf="getProperties(selectedLog.newValues || selectedLog.oldValues).length > 0; else rawOtherView"
+                   class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                      <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-2/5 sm:w-1/3">
+                        Property / Field
+                      </th>
+                      <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-3/5 sm:w-2/3">
+                        Recorded Value
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr *ngFor="let prop of getFilteredProperties(selectedLog.newValues || selectedLog.oldValues); let odd = odd"
+                        [class.bg-slate-50/50]="odd"
+                        class="hover:bg-blue-50/40 transition-colors">
+                      <!-- Field Column -->
+                      <td class="py-3.5 px-5 align-middle">
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold text-slate-900 text-sm leading-tight">{{ prop.label }}</span>
+                        </div>
+                        <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ prop.key }}</span>
+                      </td>
+
+                      <!-- Value Column -->
+                      <td class="py-3.5 px-5 align-middle">
+                        <!-- Status Badge -->
+                        <ng-container *ngIf="prop.type === 'status'">
+                          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
+                                [ngClass]="getStatusBadgeClass(prop.value)">
+                            <span class="w-1.5 h-1.5 rounded-full" [ngClass]="getStatusDotClass(prop.value)"></span>
+                            {{ prop.value }}
+                          </span>
+                        </ng-container>
+
+                        <!-- Currency -->
+                        <ng-container *ngIf="prop.type === 'currency'">
+                          <span class="font-mono font-extrabold text-slate-900 text-sm md:text-base tracking-tight">{{ prop.value }}</span>
+                        </ng-container>
+
+                        <!-- Date & Time -->
+                        <ng-container *ngIf="prop.type === 'date'">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1.5 text-slate-900 font-semibold text-sm">
+                              <mat-icon class="text-slate-400" style="font-size:16px;width:16px;height:16px">calendar_today</mat-icon>
+                              <span>{{ prop.value }}</span>
+                            </div>
+                            <span *ngIf="prop.secondaryValue" class="text-[11px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                              Epoch: {{ prop.secondaryValue }}
+                            </span>
+                          </div>
+                        </ng-container>
+
+                        <!-- UUID / Identifier -->
+                        <ng-container *ngIf="prop.type === 'uuid'">
+                          <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg max-w-full group shadow-2xs">
+                            <span class="font-mono text-xs font-bold text-slate-800 select-all truncate">{{ prop.value }}</span>
+                            <button (click)="copyPropertyValue(prop.value, prop.key, $event)"
+                                    type="button"
+                                    class="text-slate-400 hover:text-slate-700 transition-colors shrink-0"
+                                    [title]="'Copy ' + prop.label">
+                              <mat-icon style="font-size:15px;width:15px;height:15px">
+                                {{ copiedPropKey === prop.key ? 'check' : 'content_copy' }}
+                              </mat-icon>
+                            </button>
+                          </div>
+                          <span *ngIf="copiedPropKey === prop.key" class="text-xs text-emerald-600 font-bold ml-2 animate-in fade-in">Copied!</span>
+                        </ng-container>
+
+                        <!-- Boolean -->
+                        <ng-container *ngIf="prop.type === 'boolean'">
+                          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold inline-block"
+                                [class.bg-emerald-100]="prop.value === 'True'" [class.text-emerald-800]="prop.value === 'True'"
+                                [class.bg-rose-100]="prop.value === 'False'" [class.text-rose-800]="prop.value === 'False'">
+                            {{ prop.value }}
+                          </span>
+                        </ng-container>
+
+                        <!-- Empty / Null -->
+                        <ng-container *ngIf="prop.type === 'empty'">
+                          <span class="text-slate-300 font-bold text-base select-none">—</span>
+                          <span class="text-xs text-slate-400 italic ml-2">Empty / Not set</span>
+                        </ng-container>
+
+                        <!-- Regular Text -->
+                        <ng-container *ngIf="prop.type === 'text'">
+                          <span class="text-sm font-medium text-slate-800 break-words leading-relaxed">{{ prop.value }}</span>
+                        </ng-container>
+                      </td>
+                    </tr>
+
+                    <!-- No matching filter results row -->
+                    <tr *ngIf="getFilteredProperties(selectedLog.newValues || selectedLog.oldValues).length === 0">
+                      <td colspan="2" class="py-8 text-center text-slate-500 text-sm font-medium">
+                        No properties match "{{ propertySearchTerm }}".
+                        <button (click)="propertySearchTerm = ''" class="text-blue-600 hover:underline font-bold ml-1">Clear search</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <ng-template #rawOtherView>
+                <div class="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 font-medium text-sm leading-relaxed flex items-start gap-3">
+                  <mat-icon class="text-slate-400 shrink-0 mt-0.5">info</mat-icon>
+                  <div class="whitespace-pre-wrap break-words">{{ selectedLog.newValues || selectedLog.oldValues }}</div>
+                </div>
+              </ng-template>
+            </div>
+
+            <ng-template #standardActionNote>
+              <div class="p-8 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-2 text-gray-600">
+                <mat-icon class="text-slate-400" style="font-size:36px;width:36px;height:36px">verified_user</mat-icon>
+                <p class="font-bold text-gray-900 text-base">Activity Event Logged Successfully</p>
+                <p class="text-sm text-gray-500">This event records system access, reports, or workflow progression without raw data modifications.</p>
+              </div>
+            </ng-template>
+          </div>
+
+        </div>
+
+        <!-- ================= RAW TECHNICAL JSON ================= -->
+        <div *ngIf="activeModalTab === 'raw'" class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-gray-700">Full Raw Payload &amp; State Snapshots</span>
+            <button (click)="copyToClipboard((selectedLog.oldValues || '') + '\n' + (selectedLog.newValues || ''))"
+                    type="button" class="tab-btn bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs">
+              <mat-icon style="font-size:16px;width:16px;height:16px">{{ copySuccess ? 'check' : 'content_copy' }}</mat-icon>
+              {{ copySuccess ? 'Copied to Clipboard!' : 'Copy Raw Data' }}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <p class="font-bold text-gray-700 mb-2 text-xs uppercase tracking-wider">Prior State (oldValues)</p>
+              <pre class="p-4 bg-slate-900 text-rose-300 border border-slate-800 rounded-2xl font-mono text-xs md:text-sm overflow-x-auto max-h-96 leading-relaxed whitespace-pre-wrap">{{ formatJson(selectedLog.oldValues) }}</pre>
+            </div>
+            <div>
+              <p class="font-bold text-gray-700 mb-2 text-xs uppercase tracking-wider">Updated State / Payload (newValues)</p>
+              <pre class="p-4 bg-slate-900 text-emerald-300 border border-slate-800 rounded-2xl font-mono text-xs md:text-sm overflow-x-auto max-h-96 leading-relaxed whitespace-pre-wrap">{{ formatJson(selectedLog.newValues) }}</pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-7 py-4 border-t border-gray-200 bg-gray-50/80 flex items-center justify-between">
+        <span class="text-xs text-gray-500 font-mono">Log ID: {{ selectedLog.id }}</span>
+        <button (click)="closeDetails()" mat-flat-button class="rounded-xl h-10 px-6 text-white font-semibold text-sm shadow-xs" style="background:#1e3a5f">
+          Close Inspection
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

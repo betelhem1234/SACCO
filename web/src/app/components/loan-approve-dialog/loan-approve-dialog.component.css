@@ -1,0 +1,18 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+mat-dialog-content {
+  margin: 0;
+  padding: 1.25rem 1.5rem !important;
+  max-height: 76vh;
+}
+
+mat-dialog-actions {
+  min-height: auto;
+  padding: 1rem 1.5rem !important;
+  margin: 0;
+}
+
+

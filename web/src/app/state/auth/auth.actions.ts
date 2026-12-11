@@ -33,3 +33,13 @@ export const refreshTokenFailure = createAction(
     '[Auth] Refresh Token Failure',
     props<{ error: any }>()
 );
+
+export const loadMe = createAction('[Auth] Load Me');
+export const loadMeSuccess = createAction(
+    '[Auth] Load Me Success',
+    props<{ id: string; username: string; email: string; roles: string[]; permissions: string[] }>()
+);
+export const loadMeFailure = createAction(
+    '[Auth] Load Me Failure',
+    props<{ error: any }>()
+);

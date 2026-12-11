@@ -11,4 +11,8 @@ import java.util.UUID;
 @Repository
 public interface SharePurchaseRepository extends JpaRepository<SharePurchase, UUID> {
     List<SharePurchase> findAllByTransferId(UUID transferId);
+    List<SharePurchase> findByMemberId(UUID memberId);
+    List<SharePurchase> findByMemberIdAndStatus(UUID memberId, com.example.ngrxcrud.api.model.ShareStatus status);
+    void deleteByFtp(String ftp);
 }
+

@@ -1,14 +1,22 @@
-import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
-import { Store } from '@ngrx/store';
-import { combineLatest, map, Observable } from 'rxjs';
+import { Component, OnInit, AfterViewInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Store } from '@ngrx/store';
+import { combineLatest, Observable, map } from 'rxjs';
+import { FormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 
 import { Withdrawal } from '@sacco/shared-models';
 import { AppState } from '../../models/state.model';
@@ -16,25 +24,63 @@ import { deleteWithdrawal, loadWithdrawals, approveWithdrawal, rejectWithdrawal,
 import { selectAllWithdrawals } from '../../state/withdrawals/withdrawals.selectors';
 import { selectAllMembers } from '../../state/members/members.selectors';
 import { selectAllAccounts, selectAllSavingTypes } from '../../state/lookups/lookups.selectors';
+import { selectPermissions } from '../../state/auth/auth.selectors';
 import { WithdrawalFormComponent } from '../withdrawal-form/withdrawal-form.component';
 import { WithdrawalDisburseDialogComponent } from '../withdrawal-disburse-dialog/withdrawal-disburse-dialog.component';
 import { GenericDetailDialogComponent, DetailDialogData } from '../generic-detail-dialog/generic-detail-dialog.component';
 import { SettingsService } from '../../services/settings.service';
+import { VoucherService } from '../../services/voucher.service';
+import { VoucherDialogComponent } from '../voucher-dialog/voucher-dialog.component';
+import { PERIOD_PRESETS, periodWindow, PeriodWindow } from '../../utils/finance-format';
 
 @Component({
   selector: 'app-withdrawal-list',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatTableModule, MatPaginatorModule, MatSortModule, MatDialogModule, MatTooltipModule],
+  imports: [
+    CommonModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTableModule,
+    MatPaginatorModule,
+    MatSortModule,
+    MatDialogModule,
+    MatTooltipModule,
+    MatTabsModule,
+    FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule
+  ],
   templateUrl: './withdrawal-list.component.html',
   styleUrls: ['./withdrawal-list.component.css']
 })
 export class WithdrawalListComponent implements OnInit, AfterViewInit {
   displayedColumns: string[] = ['memberName', 'savingTypeName', 'amount', 'ftp', 'bankName', 'date', 'status', 'actions'];
-  dataSource = new MatTableDataSource<any>();
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
 
-  constructor(private store: Store<AppState>, private dialog: MatDialog, private settingsService: SettingsService) { }
+  requestsDataSource = new MatTableDataSource<any>();
+  approvedDataSource = new MatTableDataSource<any>();
+  disbursedDataSource = new MatTableDataSource<any>();
+
+  permissions$!: Observable<string[]>;
+
+  @ViewChild('requestsPaginator') requestsPaginator!: MatPaginator;
+  @ViewChild('requestsSort') requestsSort!: MatSort;
+
+  @ViewChild('approvedPaginator') approvedPaginator!: MatPaginator;
+  @ViewChild('approvedSort') approvedSort!: MatSort;
+
+  @ViewChild('disbursedPaginator') disbursedPaginator!: MatPaginator;
+  @ViewChild('disbursedSort') disbursedSort!: MatSort;
+
+  // Filters
+  searchText = '';
+  presetId = 'all';
+  presets = PERIOD_PRESETS;
+  customStartDate = '';
+  customEndDate = '';
+  
+  allData: any[] = [];
+
+  constructor(private store: Store<AppState>, private dialog: MatDialog, private settingsService: SettingsService) {
+    this.permissions$ = this.store.select(selectPermissions);
+  }
 
   get requiresDisbursement(): boolean {
     return this.settingsService.get('withdrawal_requires_disbursement') === 'true';
@@ -50,27 +96,94 @@ export class WithdrawalListComponent implements OnInit, AfterViewInit {
       this.store.select(selectAllAccounts),
     ]).pipe(
       map(([withdrawals, members, savingTypes, accounts]) =>
-        (withdrawals ?? []).map(w => ({
-          ...w,
-          memberName: members?.find(m => m.id === w.memberId)?.fullName ?? 'Unknown',
-          savingTypeName: savingTypes?.find(s => s.id === w.savingTypeId)?.name ?? 'Unknown',
-          bankName: accounts?.find(a => a.id === w.bankId)?.name ?? 'Unknown',
-        }))
+        (withdrawals ?? []).map(w => {
+          const m = members?.find(x => x.id === w.memberId);
+          return {
+            ...w,
+            memberNumber: m?.memberid || m?.idNumbe || '-',
+            memberName: m?.fullName ?? 'Unknown',
+            savingTypeName: savingTypes?.find(s => s.id === w.savingTypeId)?.name ?? 'Unknown',
+            bankName: accounts?.find(a => a.id === w.bankId)?.name ?? 'Unknown',
+          };
+        })
       )
     ).subscribe(rows => {
-      this.dataSource.data = rows;
-      this.dataSource.paginator = this.paginator;
-      this.dataSource.sort = this.sort;
+      this.allData = rows;
+      this.applyFilters();
     });
   }
 
+  getFilterWindow(): PeriodWindow {
+    if (this.presetId === 'custom') {
+      const from = this.customStartDate ? new Date(this.customStartDate).getTime() : null;
+      let to = this.customEndDate ? new Date(this.customEndDate).getTime() : null;
+      if (to) {
+        to = to + 24 * 60 * 60 * 1000 - 1; 
+      }
+      return { from, to };
+    }
+    return periodWindow(this.presetId);
+  }
+
+  applyFilters() {
+    const w = this.getFilterWindow();
+    const txt = this.searchText.toLowerCase().trim();
+
+    const filtered = this.allData.filter(r => {
+      const d = r.date || r.createdAt || 0;
+      if (w.from != null && d < w.from) return false;
+      if (w.to != null && d > w.to) return false;
+
+      if (txt) {
+        const str = `${r.memberName} ${r.memberNumber} ${r.savingTypeName} ${r.bankName} ${r.ftpRef || ''} ${r.status || ''}`.toLowerCase();
+        if (!str.includes(txt)) return false;
+      }
+      return true;
+    });
+
+    this.requestsDataSource.data = filtered.filter(r => r.status === 'PENDING' || r.status === 'REJECTED');
+    this.approvedDataSource.data = filtered.filter(r => r.status === 'APPROVED');
+    this.disbursedDataSource.data = filtered.filter(r => r.status === 'DISBURSED' || r.status === 'POSTED' || !r.status);
+
+    if (this.requestsPaginator) this.requestsDataSource.paginator = this.requestsPaginator;
+    if (this.requestsSort) this.requestsDataSource.sort = this.requestsSort;
+
+    if (this.approvedPaginator) this.approvedDataSource.paginator = this.approvedPaginator;
+    if (this.approvedSort) this.approvedDataSource.sort = this.approvedSort;
+
+    if (this.disbursedPaginator) this.disbursedDataSource.paginator = this.disbursedPaginator;
+    if (this.disbursedSort) this.disbursedDataSource.sort = this.disbursedSort;
+  }
+
+  onFilterChange() {
+    this.applyFilters();
+  }
+
   ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+    this.applyFilters();
   }
 
   onAdd() {
     this.dialog.open(WithdrawalFormComponent, { width: '90vw', maxWidth: '1000px' });
+  }
+
+  private voucherService = inject(VoucherService);
+  private snackBar = inject(MatSnackBar);
+
+  printVoucher(row: any) {
+    if (!row.id) return;
+    this.voucherService.generateVoucher(row.id, 'WITHDRAWAL').subscribe({
+      next: (data: any) => {
+        this.dialog.open(VoucherDialogComponent, {
+          width: '800px',
+          data: data,
+          disableClose: false
+        });
+      },
+      error: (err: any) => {
+        this.snackBar.open('Failed to generate voucher: ' + (err.error?.message || err.message), 'Close', { duration: 3000 });
+      }
+    });
   }
 
   onView(row: any) {
@@ -80,6 +193,7 @@ export class WithdrawalListComponent implements OnInit, AfterViewInit {
       icon: 'payments',
       data: row,
       fields: [
+        { key: 'memberNumber', label: 'Member ID', type: 'text' },
         { key: 'memberName', label: 'Member Name', type: 'text' },
         { key: 'savingTypeName', label: 'Saving Type', type: 'text' },
         { key: 'amount', label: 'Amount', type: 'currency' },
@@ -101,15 +215,19 @@ export class WithdrawalListComponent implements OnInit, AfterViewInit {
 
   onDelete(row: any) {
     if (!row.id) return;
-    if (confirm(`Delete withdrawal of ${row.amount} ETB for "${row.memberName}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteWithdrawal({ id: row.id }));
     }
   }
 
   onApprove(row: any) {
-    const action = this.requiresDisbursement ? 'mark for disbursement' : 'post to ledger';
-    if (row.id && confirm(`Approve this withdrawal of ${row.amount} ETB for "${row.memberName}" and ${action}?`)) {
-      this.store.dispatch(approveWithdrawal({ id: row.id }));
+    if (row.id) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Approve Withdrawal', message: `Approve this withdrawal of ${row.amount} ETB for ${row.memberName}?`, confirmText: 'Approve' } });
+      dialogRef.afterClosed().subscribe(res => {
+        if (res) {
+          this.store.dispatch(approveWithdrawal({ id: row.id }));
+        }
+      });
     }
   }
 
@@ -127,9 +245,18 @@ export class WithdrawalListComponent implements OnInit, AfterViewInit {
   }
 
   onReject(row: any) {
-    if (row.id && confirm(`Reject this withdrawal of ${row.amount} ETB for "${row.memberName}"?`)) {
-      this.store.dispatch(rejectWithdrawal({ id: row.id }));
+    if (row.id) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Reject Withdrawal', message: `Reject this withdrawal of ${row.amount} ETB for ${row.memberName}?`, confirmText: 'Reject', isDanger: true } });
+      dialogRef.afterClosed().subscribe(res => {
+        if (res) {
+          this.store.dispatch(rejectWithdrawal({ id: row.id }));
+        }
+      });
     }
+  }
+
+  onPrint(row: any) {
+    this.printVoucher(row);
   }
 
   getStatusBadgeStyle(status?: string): Record<string, string> {

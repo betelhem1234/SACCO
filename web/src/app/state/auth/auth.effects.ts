@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { AuthService } from '../../services/auth.service';
 import * as AuthActions from '../auth/auth.actions';
-import { catchError, map, mergeMap, tap } from 'rxjs/operators';
+import { catchError, map, mergeMap, switchMap, tap } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { Router } from '@angular/router';
 
@@ -41,4 +41,20 @@ export class AuthEffects {
         ofType(AuthActions.logoutSuccess, AuthActions.refreshTokenFailure),
         tap(() => this.router.navigate(['/login']))
     ), { dispatch: false });
+
+    loadMe$ = createEffect(() => this.actions$.pipe(
+        ofType(AuthActions.loadMe),
+        switchMap(() =>
+            this.authService.getMe().pipe(
+                map(me => AuthActions.loadMeSuccess({
+                    id: me.id,
+                    username: me.username,
+                    email: me.email,
+                    roles: me.roles,
+                    permissions: me.permissions
+                })),
+                catchError(error => of(AuthActions.loadMeFailure({ error: error.message || 'Failed to load profile' })))
+            )
+        )
+    ));
 }

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
 import { map, mergeMap, catchError, tap, switchMap } from 'rxjs/operators';
@@ -17,6 +18,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class TransfersEffects {
+    private toastService = inject(ToastService);
     private actions$ = inject(Actions);
     private apiService = inject(ApiService);
 
@@ -38,9 +40,8 @@ export class TransfersEffects {
             mergeMap(action =>
                 this.apiService.addTransfer(action.transfer).pipe(
                     map((transfer: Transfer) => addTransferSuccess({ transfer })),
-                    tap(() => window.alert('Transfer successfully recorded')),
+                    tap(() => this.toastService.showSuccess('Transfer successfully recorded')),
                     catchError(error => {
-                        window.alert('Failed to record transfer!');
                         return of(addTransferFailure({ error }));
                     })
                 )
@@ -56,9 +57,8 @@ export class TransfersEffects {
                 if (!id) return of(updateTransferFailure({ error: new Error('Missing transfer id') }));
                 return this.apiService.updateTransfer(id, action.transfer).pipe(
                     map((transfer: Transfer) => updateTransferSuccess({ transfer })),
-                    tap(() => window.alert('Transfer updated successfully')),
+                    tap(() => this.toastService.showSuccess('Transfer updated successfully')),
                     catchError(error => {
-                        window.alert('Failed to update transfer!');
                         return of(updateTransferFailure({ error }));
                     })
                 );
@@ -72,9 +72,8 @@ export class TransfersEffects {
             mergeMap(action =>
                 this.apiService.deleteTransfer(action.id).pipe(
                     map(() => deleteTransferSuccess({ id: action.id })),
-                    tap(() => window.alert('Transfer deleted successfully')),
+                    tap(() => this.toastService.showSuccess('Transfer deleted successfully')),
                     catchError(error => {
-                        window.alert('Failed to delete transfer!');
                         return of(deleteTransferFailure({ error }));
                     })
                 )
@@ -88,9 +87,8 @@ export class TransfersEffects {
             mergeMap(action =>
                 this.apiService.approveTransfer(action.id, action.approvedBy).pipe(
                     map((transfer: Transfer) => approveTransferSuccess({ transfer })),
-                    tap(() => window.alert('Transfer approved')),
+                    tap(() => this.toastService.showSuccess('Transfer approved')),
                     catchError(error => {
-                        window.alert('Failed to approve transfer!');
                         return of(approveTransferFailure({ error }));
                     })
                 )
@@ -104,9 +102,8 @@ export class TransfersEffects {
             mergeMap(action =>
                 this.apiService.rejectTransfer(action.id).pipe(
                     map((transfer: Transfer) => rejectTransferSuccess({ transfer })),
-                    tap(() => window.alert('Transfer rejected')),
+                    tap(() => this.toastService.showSuccess('Transfer rejected')),
                     catchError(error => {
-                        window.alert('Failed to reject transfer!');
                         return of(rejectTransferFailure({ error }));
                     })
                 )
@@ -120,9 +117,8 @@ export class TransfersEffects {
             mergeMap(action =>
                 this.apiService.executeTransfer(action.id, action.executedBy).pipe(
                     map((transfer: Transfer) => executeTransferSuccess({ transfer })),
-                    tap(() => window.alert('Transfer executed and posted to ledger')),
+                    tap(() => this.toastService.showSuccess('Transfer executed and posted to ledger')),
                     catchError(error => {
-                        window.alert('Failed to execute transfer!');
                         return of(executeTransferFailure({ error }));
                     })
                 )
@@ -139,9 +135,8 @@ export class TransfersEffects {
                     feeReference: action.feeReference
                 }).pipe(
                     map((transfer: Transfer) => payTransferFeeSuccess({ transfer })),
-                    tap(() => window.alert('Transfer service fee recorded')),
+                    tap(() => this.toastService.showSuccess('Transfer service fee recorded')),
                     catchError(error => {
-                        window.alert('Failed to record transfer service fee!');
                         return of(payTransferFeeFailure({ error }));
                     })
                 )

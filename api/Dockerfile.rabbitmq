@@ -1,0 +1,8 @@
+FROM rabbitmq:4-management-alpine
+
+# Enable the STOMP plugin (ships in the core distribution). The web-stomp
+# plugin exposes STOMP directly to browsers over WebSockets; the relay talks
+# plain STOMP on TCP 61613.
+RUN rabbitmq-plugins enable --offline rabbitmq_stomp
+
+EXPOSE 61613 5672 15672

@@ -11,6 +11,7 @@
       "executor": "@angular/build:application",
       "options": {
         "browser": "web/src/main.ts",
+        "baseHref": "/sacco/",
         "polyfills": [
           "zone.js"
         ],
@@ -27,6 +28,11 @@
         ],
         "outputPath": "dist/web",
         "optimization": {
+          "scripts": true,
+          "styles": {
+            "minify": true,
+            "inlineCritical": false
+          },
           "fonts": {
             "inline": false
           }

@@ -19,93 +19,285 @@
           </button>
         </div>
 
-        <!-- Table -->
-        <div class="bg-white rounded-2xl overflow-x-auto md:overflow-x-visible shadow-sm border" style="border-color:#e2e8f0">
-          <table mat-table [dataSource]="dataSource" matSort class="w-full">
-
-            <ng-container matColumnDef="memberName">
-              <th mat-header-cell *matHeaderCellDef class="pl-6">Member</th>
-              <td mat-cell *matCellDef="let row" class="pl-6 font-medium">{{ row.memberName }}</td>
-            </ng-container>
-
-            <ng-container matColumnDef="savingTypeName">
-              <th mat-header-cell *matHeaderCellDef>Saving Type</th>
-              <td mat-cell *matCellDef="let row">
-                <span class="text-xs font-mono px-2 py-0.5 rounded" style="background:#f1f5f9;color:#475569">
-                  {{ row.savingTypeName }}
+        <mat-tab-group class="mb-6">
+          <!-- 1. Requests Tab -->
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <span class="flex items-center gap-2">
+                <span class="material-icons" style="font-size:16px">pending_actions</span>
+                Withdrawal Requests
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:#fef3c7;color:#b45309">
+                  {{ requestsDataSource.data.length }}
                 </span>
-              </td>
-            </ng-container>
+              </span>
+            </ng-template>
 
-            <ng-container matColumnDef="amount">
-              <th mat-header-cell *matHeaderCellDef>Amount (ETB)</th>
-              <td mat-cell *matCellDef="let row">
-                <span class="font-semibold" style="color:#7c3aed">{{ row.amount | number:'1.2-2' }}</span>
-              </td>
-            </ng-container>
+            <div class="bg-white rounded-2xl overflow-x-auto md:overflow-x-visible shadow-sm border mt-4" style="border-color:#e2e8f0">
+              <table mat-table [dataSource]="requestsDataSource" matSort #requestsSort="matSort" class="w-full">
 
-            <ng-container matColumnDef="ftp">
-              <th mat-header-cell *matHeaderCellDef>FTP Ref</th>
-              <td mat-cell *matCellDef="let row">{{ row.ftp }}</td>
-            </ng-container>
+                <ng-container matColumnDef="memberName">
+                  <th mat-header-cell *matHeaderCellDef class="pl-6">Member</th>
+                  <td mat-cell *matCellDef="let row" class="pl-6 font-medium">{{ row.memberName }}</td>
+                </ng-container>
 
-            <ng-container matColumnDef="bankName">
-              <th mat-header-cell *matHeaderCellDef>Credit Bank Account</th>
-              <td mat-cell *matCellDef="let row">{{ row.bankName }}</td>
-            </ng-container>
+                <ng-container matColumnDef="savingTypeName">
+                  <th mat-header-cell *matHeaderCellDef>Saving Type</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="text-xs font-mono px-2 py-0.5 rounded" style="background:#f1f5f9;color:#475569">
+                      {{ row.savingTypeName }}
+                    </span>
+                  </td>
+                </ng-container>
 
-            <ng-container matColumnDef="date">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
-              <td mat-cell *matCellDef="let row">{{ row.date | date }}</td>
-            </ng-container>
+                <ng-container matColumnDef="amount">
+                  <th mat-header-cell *matHeaderCellDef>Amount (ETB)</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="font-semibold" style="color:#7c3aed">{{ row.amount | number:'1.2-2' }}</span>
+                  </td>
+                </ng-container>
 
-            <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef>Status</th>
-              <td mat-cell *matCellDef="let row">
-                <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full"
-                      [ngStyle]="getStatusBadgeStyle(row.status)">
-                  {{ row.status || 'POSTED' }}
+                <ng-container matColumnDef="ftp">
+                  <th mat-header-cell *matHeaderCellDef>FTP Ref</th>
+                  <td mat-cell *matCellDef="let row">{{ row.ftp }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="bankName">
+                  <th mat-header-cell *matHeaderCellDef>Credit Bank Account</th>
+                  <td mat-cell *matCellDef="let row">{{ row.bankName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="date">
+                  <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
+                  <td mat-cell *matCellDef="let row">{{ row.date | date }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full"
+                          [ngStyle]="getStatusBadgeStyle(row.status)">
+                      {{ row.status || 'PENDING' }}
+                    </span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Actions</th>
+                  <td mat-cell *matCellDef="let row" class="text-right pr-6 gap-1">
+                    <button mat-icon-button matTooltip="View" (click)="onView(row)" class="!w-8 !h-8" style="color:#059669">
+                      <span class="material-icons" style="font-size:18px">visibility</span>
+                    </button>
+                    <button *ngIf="row.status === 'PENDING' && (permissions$ | async)?.includes('WITHDRAWAL_APPROVE')" mat-icon-button matTooltip="Approve" (click)="onApprove(row)" class="!w-8 !h-8" style="color:#059669">
+                      <span class="material-icons" style="font-size:18px">check_circle</span>
+                    </button>
+                    <button *ngIf="row.status === 'PENDING' && (permissions$ | async)?.includes('WITHDRAWAL_REJECT')" mat-icon-button matTooltip="Reject" (click)="onReject(row)" class="!w-8 !h-8" style="color:#ef4444">
+                      <span class="material-icons" style="font-size:18px">cancel</span>
+                    </button>
+                    <button mat-icon-button matTooltip="Edit" (click)="onEdit(row)" class="!w-8 !h-8" style="color:#7c3aed">
+                      <span class="material-icons" style="font-size:18px">edit</span>
+                    </button>
+                    <button mat-icon-button matTooltip="Delete" (click)="onDelete(row)" class="!w-8 !h-8" style="color:#ef4444">
+                      <span class="material-icons" style="font-size:18px">delete_outline</span>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+              </table>
+
+              <mat-paginator #requestsPaginator [pageSizeOptions]="[5, 10, 25, 50]" showFirstLastButtons
+                             [pageSize]="10" [length]="requestsDataSource.data.length"
+                             [style.display]="requestsDataSource.data.length > 0 ? '' : 'none'">
+              </mat-paginator>
+
+              <div *ngIf="requestsDataSource.data.length === 0" class="flex flex-col items-center justify-center py-16 text-center">
+                <span class="material-icons mb-3" style="font-size:48px;color:#cbd5e1">pending_actions</span>
+                <p class="font-medium" style="color:#64748b">No withdrawal requests</p>
+                <p class="text-sm mt-1" style="color:#94a3b8">Withdrawals submitted for approval will appear here</p>
+              </div>
+            </div>
+          </mat-tab>
+
+          <!-- 2. Approved Withdrawals Tab -->
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <span class="flex items-center gap-2">
+                <span class="material-icons" style="font-size:16px">task_alt</span>
+                Approved Withdrawals
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:#f5f3ff;color:#6d28d9">
+                  {{ approvedDataSource.data.length }}
                 </span>
-              </td>
-            </ng-container>
+              </span>
+            </ng-template>
 
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Actions</th>
-              <td mat-cell *matCellDef="let row" class="text-right pr-6 gap-1">
-                <button mat-icon-button matTooltip="View" (click)="onView(row)" class="!w-8 !h-8" style="color:#059669">
-                  <span class="material-icons" style="font-size:18px">visibility</span>
-                </button>
-                <button *ngIf="row.status === 'PENDING'" mat-icon-button matTooltip="Approve" (click)="onApprove(row)" class="!w-8 !h-8" style="color:#059669">
-                  <span class="material-icons" style="font-size:18px">check_circle</span>
-                </button>
-                <button *ngIf="row.status === 'PENDING'" mat-icon-button matTooltip="Reject" (click)="onReject(row)" class="!w-8 !h-8" style="color:#ef4444">
-                  <span class="material-icons" style="font-size:18px">cancel</span>
-                </button>
-                <button *ngIf="row.status === 'APPROVED'" mat-icon-button matTooltip="Disburse" (click)="onDisburse(row)" class="!w-8 !h-8" style="color:#6d28d9">
-                  <span class="material-icons" style="font-size:18px">send</span>
-                </button>
-                <button *ngIf="row.status !== 'POSTED' && row.status !== 'APPROVED' && row.status !== 'DISBURSED'" mat-icon-button matTooltip="Edit" (click)="onEdit(row)" class="!w-8 !h-8" style="color:#7c3aed">
-                  <span class="material-icons" style="font-size:18px">edit</span>
-                </button>
-                <button *ngIf="row.status !== 'POSTED' && row.status !== 'APPROVED' && row.status !== 'DISBURSED'" mat-icon-button matTooltip="Delete" (click)="onDelete(row)" class="!w-8 !h-8" style="color:#ef4444">
-                  <span class="material-icons" style="font-size:18px">delete_outline</span>
-                </button>
-              </td>
-            </ng-container>
+            <div class="bg-white rounded-2xl overflow-x-auto md:overflow-x-visible shadow-sm border mt-4" style="border-color:#e2e8f0">
+              <table mat-table [dataSource]="approvedDataSource" matSort #approvedSort="matSort" class="w-full">
 
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-          </table>
+                <ng-container matColumnDef="memberName">
+                  <th mat-header-cell *matHeaderCellDef class="pl-6">Member</th>
+                  <td mat-cell *matCellDef="let row" class="pl-6 font-medium">{{ row.memberName }}</td>
+                </ng-container>
 
-          <mat-paginator [pageSizeOptions]="[5, 10, 25, 50]" showFirstLastButtons
-                         [pageSize]="10" [length]="dataSource.data.length"
-                         [style.display]="dataSource.data.length > 0 ? '' : 'none'">
-          </mat-paginator>
+                <ng-container matColumnDef="savingTypeName">
+                  <th mat-header-cell *matHeaderCellDef>Saving Type</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="text-xs font-mono px-2 py-0.5 rounded" style="background:#f1f5f9;color:#475569">
+                      {{ row.savingTypeName }}
+                    </span>
+                  </td>
+                </ng-container>
 
-          <div *ngIf="dataSource.data.length === 0" class="flex flex-col items-center justify-center py-16 text-center">
-            <span class="material-icons mb-3" style="font-size:48px;color:#cbd5e1">payments</span>
-            <p class="font-medium" style="color:#64748b">No withdrawals recorded yet</p>
-          </div>
-        </div>
+                <ng-container matColumnDef="amount">
+                  <th mat-header-cell *matHeaderCellDef>Amount (ETB)</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="font-semibold" style="color:#7c3aed">{{ row.amount | number:'1.2-2' }}</span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="ftp">
+                  <th mat-header-cell *matHeaderCellDef>FTP Ref</th>
+                  <td mat-cell *matCellDef="let row">{{ row.ftp }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="bankName">
+                  <th mat-header-cell *matHeaderCellDef>Credit Bank Account</th>
+                  <td mat-cell *matCellDef="let row">{{ row.bankName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="date">
+                  <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
+                  <td mat-cell *matCellDef="let row">{{ row.date | date }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full"
+                          [ngStyle]="getStatusBadgeStyle(row.status)">
+                      {{ row.status }}
+                    </span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Actions</th>
+                  <td mat-cell *matCellDef="let row" class="text-right pr-6 gap-1">
+                    <button mat-icon-button matTooltip="View" (click)="onView(row)" class="!w-8 !h-8" style="color:#059669">
+                      <span class="material-icons" style="font-size:18px">visibility</span>
+                    </button>
+                    <button *ngIf="(permissions$ | async)?.includes('WITHDRAWAL_DISBURSE')" mat-icon-button matTooltip="Disburse" (click)="onDisburse(row)" class="!w-8 !h-8" style="color:#6d28d9">
+                      <span class="material-icons" style="font-size:18px">send</span>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+              </table>
+
+              <mat-paginator #approvedPaginator [pageSizeOptions]="[5, 10, 25, 50]" showFirstLastButtons
+                             [pageSize]="10" [length]="approvedDataSource.data.length"
+                             [style.display]="approvedDataSource.data.length > 0 ? '' : 'none'">
+              </mat-paginator>
+
+              <div *ngIf="approvedDataSource.data.length === 0" class="flex flex-col items-center justify-center py-16 text-center">
+                <span class="material-icons mb-3" style="font-size:48px;color:#cbd5e1">task_alt</span>
+                <p class="font-medium" style="color:#64748b">No approved withdrawals awaiting disbursement</p>
+                <p class="text-sm mt-1" style="color:#94a3b8">Withdrawals that are approved will appear here to be disbursed</p>
+              </div>
+            </div>
+          </mat-tab>
+
+          <!-- 3. Disbursed Withdrawals Tab -->
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <span class="flex items-center gap-2">
+                <span class="material-icons" style="font-size:16px">verified</span>
+                Disbursed Withdrawals
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:#dcfce7;color:#15803d">
+                  {{ disbursedDataSource.data.length }}
+                </span>
+              </span>
+            </ng-template>
+
+            <div class="bg-white rounded-2xl overflow-x-auto md:overflow-x-visible shadow-sm border mt-4" style="border-color:#e2e8f0">
+              <table mat-table [dataSource]="disbursedDataSource" matSort #disbursedSort="matSort" class="w-full">
+
+                <ng-container matColumnDef="memberName">
+                  <th mat-header-cell *matHeaderCellDef class="pl-6">Member</th>
+                  <td mat-cell *matCellDef="let row" class="pl-6 font-medium">{{ row.memberName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="savingTypeName">
+                  <th mat-header-cell *matHeaderCellDef>Saving Type</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="text-xs font-mono px-2 py-0.5 rounded" style="background:#f1f5f9;color:#475569">
+                      {{ row.savingTypeName }}
+                    </span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="amount">
+                  <th mat-header-cell *matHeaderCellDef>Amount (ETB)</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="font-semibold" style="color:#7c3aed">{{ row.amount | number:'1.2-2' }}</span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="ftp">
+                  <th mat-header-cell *matHeaderCellDef>FTP Ref</th>
+                  <td mat-cell *matCellDef="let row">{{ row.ftp }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="bankName">
+                  <th mat-header-cell *matHeaderCellDef>Credit Bank Account</th>
+                  <td mat-cell *matCellDef="let row">{{ row.bankName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="date">
+                  <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
+                  <td mat-cell *matCellDef="let row">{{ row.date | date }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let row">
+                    <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full"
+                          [ngStyle]="getStatusBadgeStyle(row.status)">
+                      {{ row.status || 'POSTED' }}
+                    </span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Actions</th>
+                  <td mat-cell *matCellDef="let row" class="text-right pr-6 gap-1">
+                    <button mat-icon-button matTooltip="View" (click)="onView(row)" class="!w-8 !h-8" style="color:#059669">
+                      <span class="material-icons" style="font-size:18px">visibility</span>
+                    </button>
+                    <button mat-icon-button matTooltip="Print CRV" (click)="onPrint(row)" class="!w-8 !h-8" style="color:#1e3a5f">
+                      <span class="material-icons" style="font-size:18px">print</span>
+                    </button>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+              </table>
+
+              <mat-paginator #disbursedPaginator [pageSizeOptions]="[5, 10, 25, 50]" showFirstLastButtons
+                             [pageSize]="10" [length]="disbursedDataSource.data.length"
+                             [style.display]="disbursedDataSource.data.length > 0 ? '' : 'none'">
+              </mat-paginator>
+
+              <div *ngIf="disbursedDataSource.data.length === 0" class="flex flex-col items-center justify-center py-16 text-center">
+                <span class="material-icons mb-3" style="font-size:48px;color:#cbd5e1">verified</span>
+                <p class="font-medium" style="color:#64748b">No disbursed withdrawals</p>
+                <p class="text-sm mt-1" style="color:#94a3b8">Withdrawals that have been disbursed will appear here</p>
+              </div>
+            </div>
+          </mat-tab>
+        </mat-tab-group>
       </div>
     </section>

@@ -1,0 +1,1042 @@
+<div class="min-h-screen bg-slate-50/60 p-4 md:p-8 space-y-8">
+
+  <!-- ================= TOP HEADER & SUPERVISORY TOOLBAR ================= -->
+  <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 bg-white p-6 rounded-3xl border border-gray-200/80 shadow-xs">
+    <div class="flex items-start gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1e3a5f] to-[#0f172a] text-white flex items-center justify-center shadow-md shrink-0">
+        <mat-icon style="font-size:32px;width:32px;height:32px">verified_user</mat-icon>
+      </div>
+      <div>
+        <div class="flex items-center gap-3">
+          <h1 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">Supervisory Auditor Dashboard</h1>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wide uppercase bg-blue-100 text-blue-900 border border-blue-200">
+            Real-Time Surveillance
+          </span>
+        </div>
+        <p class="text-sm md:text-base text-gray-500 font-medium mt-1">
+          Independent SACCO core surveillance &bull; Continuous Maker-Checker governance &bull; Automated GL vs Sub-Ledger reconciliation
+        </p>
+      </div>
+    </div>
+
+    <!-- Actions & Date Preset Toolbar -->
+    <div class="flex flex-wrap items-center gap-3 print-hide">
+      <!-- Quick Date Presets -->
+      <div class="flex items-center bg-gray-100/90 p-1.5 rounded-2xl gap-1 border border-gray-200/60 shadow-2xs">
+        <button (click)="setQuickDate('today')" type="button"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === 'today' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'text-gray-600 hover:text-gray-900 hover:bg-white/80'">
+          Today
+        </button>
+        <button (click)="setQuickDate('7days')" type="button"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === '7days' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'text-gray-600 hover:text-gray-900 hover:bg-white/80'">
+          Last 7 Days
+        </button>
+        <button (click)="setQuickDate('month')" type="button"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === 'month' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'text-gray-600 hover:text-gray-900 hover:bg-white/80'">
+          This Month
+        </button>
+        <button (click)="setQuickDate('quarter')" type="button"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === 'quarter' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'text-gray-600 hover:text-gray-900 hover:bg-white/80'">
+          90 Days
+        </button>
+        <button (click)="setQuickDate('all')" type="button"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all"
+                [ngClass]="activeDatePreset === 'all' ? 'bg-[#1e3a5f] text-white shadow-xs' : 'text-gray-600 hover:text-gray-900 hover:bg-white/80'">
+          All Time
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button (click)="loadDashboard()" mat-icon-button title="Refresh Surveillance Data" class="bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl">
+          <mat-icon [class.animate-spin]="loading">refresh</mat-icon>
+        </button>
+
+        <button (click)="printAuditDossier()" type="button"
+                class="px-4 py-2 bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold rounded-xl text-xs md:text-sm flex items-center gap-2 shadow-2xs transition-all">
+          <mat-icon style="font-size:18px;width:18px;height:18px">print</mat-icon>
+          Print Dossier
+        </button>
+
+        <button (click)="jumpToAuditLogs()" type="button"
+                class="px-4 py-2 bg-[#1e3a5f] hover:bg-[#152a45] text-white font-bold rounded-xl text-xs md:text-sm flex items-center gap-2 shadow-sm transition-all">
+          <mat-icon style="font-size:18px;width:18px;height:18px">history</mat-icon>
+          Full Activity Logs
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="flex flex-col items-center justify-center py-24 bg-white rounded-3xl border border-gray-200 shadow-xs">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p class="text-base text-gray-700 font-bold mt-4">Running supervisory anomaly scans &amp; GL reconciliations...</p>
+    <p class="text-xs text-gray-400 mt-1">Inspecting audit logs, sub-ledgers, Maker-Checker segregation, and high-risk events.</p>
+  </div>
+
+  <ng-container *ngIf="!loading && data">
+
+    <!-- ================= EXECUTIVE RISK KPI CARDS (6-GRID) ================= -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+
+      <!-- 1. Reversals -->
+      <div class="kpi-card" [ngClass]="data.kpis.totalReversals > 0 ? 'warning-alert' : ''" (click)="selectedAlertCategory = 'REVERSAL'">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Reversals</span>
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <mat-icon style="font-size:20px;width:20px;height:20px">undo</mat-icon>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="text-2xl md:text-3xl font-black text-gray-900">{{ data.kpis.totalReversals }}</div>
+          <div class="text-xs font-semibold text-amber-900 mt-1 truncate">
+            ETB {{ (data.kpis.totalReversalsAmount || 0) | number:'1.2-2' }} reversed
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] font-bold text-gray-500">
+          <span>Target: 0</span>
+          <span *ngIf="data.kpis.totalReversals > 0" class="text-amber-700 font-extrabold">Elevated Risk</span>
+          <span *ngIf="data.kpis.totalReversals === 0" class="text-emerald-700">Optimal</span>
+        </div>
+      </div>
+
+      <!-- 2. Deletions -->
+      <div class="kpi-card" [ngClass]="data.kpis.totalDeletes > 0 ? 'critical-alert' : ''" (click)="selectedAlertCategory = 'DELETION'">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-rose-800">Deletions</span>
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center">
+            <mat-icon style="font-size:20px;width:20px;height:20px">delete_forever</mat-icon>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="text-2xl md:text-3xl font-black text-gray-900">{{ data.kpis.totalDeletes }}</div>
+          <div class="text-xs font-semibold text-rose-900 mt-1">
+            Permanent record erasures
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] font-bold text-gray-500">
+          <span>Audit Policy</span>
+          <span *ngIf="data.kpis.totalDeletes > 0" class="text-rose-700 font-extrabold">Requires Justification</span>
+          <span *ngIf="data.kpis.totalDeletes === 0" class="text-emerald-700">Clean</span>
+        </div>
+      </div>
+
+      <!-- 3. Maker-Checker / SoD Alerts -->
+      <div class="kpi-card" [ngClass]="data.kpis.sodConflictsCount > 0 ? 'critical-alert' : 'healthy'" (click)="selectedAlertCategory = 'SOD_VIOLATION'">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-purple-800">SoD / Governance</span>
+          <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center">
+            <mat-icon style="font-size:20px;width:20px;height:20px">admin_panel_settings</mat-icon>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="text-2xl md:text-3xl font-black text-gray-900">{{ data.kpis.sodConflictsCount }}</div>
+          <div class="text-xs font-semibold text-purple-900 mt-1">
+            Segregation exceptions
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] font-bold text-gray-500">
+          <span>Maker-Checker</span>
+          <span *ngIf="data.kpis.sodConflictsCount > 0" class="text-rose-700 font-extrabold">Violations</span>
+          <span *ngIf="data.kpis.sodConflictsCount === 0" class="text-emerald-700">Compliant</span>
+        </div>
+      </div>
+
+      <!-- 4. After-Hours Actions -->
+      <div class="kpi-card" [ngClass]="data.kpis.afterHoursOperations > 0 ? 'warning-alert' : ''" (click)="selectedAlertCategory = 'AFTER_HOURS'">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">After-Hours</span>
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center">
+            <mat-icon style="font-size:20px;width:20px;height:20px">nightlight</mat-icon>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="text-2xl md:text-3xl font-black text-gray-900">{{ data.kpis.afterHoursOperations }}</div>
+          <div class="text-xs font-semibold text-slate-700 mt-1">
+            Executed 19:00 - 06:00
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] font-bold text-gray-500">
+          <span>Operating Hours</span>
+          <span *ngIf="data.kpis.afterHoursOperations > 0" class="text-amber-700 font-extrabold">Off-Hours Flag</span>
+          <span *ngIf="data.kpis.afterHoursOperations === 0" class="text-emerald-700">Standard</span>
+        </div>
+      </div>
+
+      <!-- 5. AML / Large Transactions -->
+      <div class="kpi-card" [ngClass]="data.kpis.largeTransactionsCount > 0 ? 'warning-alert' : ''" (click)="selectedAlertCategory = 'LARGE_TRANSACTION'">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-blue-800">AML / Large Txns</span>
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center">
+            <mat-icon style="font-size:20px;width:20px;height:20px">payments</mat-icon>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="text-2xl md:text-3xl font-black text-gray-900">{{ data.kpis.largeTransactionsCount }}</div>
+          <div class="text-xs font-semibold text-blue-900 mt-1">
+            Flagged > ETB 100,000
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] font-bold text-gray-500">
+          <span>Threshold: >100k</span>
+          <span class="text-blue-700 font-extrabold">Supervised</span>
+        </div>
+      </div>
+
+      <!-- 6. GL Balance Health -->
+      <div class="kpi-card" [ngClass]="outOfBalanceCount > 0 ? 'critical-alert' : 'healthy'">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">GL Reconciliation</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <mat-icon style="font-size:20px;width:20px;height:20px">account_balance</mat-icon>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="text-2xl md:text-3xl font-black" [ngClass]="outOfBalanceCount > 0 ? 'text-rose-700' : 'text-emerald-700'">
+            {{ outOfBalanceCount > 0 ? outOfBalanceCount + ' Variances' : '100% Balanced' }}
+          </div>
+          <div class="text-xs font-semibold text-gray-600 mt-1">
+            {{ data.reconciliations.length }} Core control accounts
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] font-bold text-gray-500">
+          <span>Sub-Ledger vs GL</span>
+          <span *ngIf="outOfBalanceCount > 0" class="text-rose-700 font-extrabold">Investigate</span>
+          <span *ngIf="outOfBalanceCount === 0" class="text-emerald-700 font-extrabold">Verified</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= CONTINUOUS GL VS SUB-LEDGER RECONCILIATION MATRIX ================= -->
+    <section class="bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden">
+      <div class="p-6 border-b border-gray-200 bg-slate-50/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+              <mat-icon style="font-size:20px;width:20px;height:20px">account_tree</mat-icon>
+            </div>
+            <h2 class="text-lg md:text-xl font-black text-gray-900">Continuous GL vs Sub-Ledger Automated Reconciliation</h2>
+          </div>
+          <p class="text-xs md:text-sm text-gray-500 font-medium mt-1">
+            Cross-verifies individual member sub-ledgers (Savings, Loans, Share Capital) against General Ledger Control accounts to safeguard financial integrity.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 print-hide">
+          <button (click)="jumpToTrialBalance()" type="button"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 flex items-center gap-1.5 shadow-2xs transition-all">
+            <mat-icon style="font-size:16px;width:16px;height:16px">balance</mat-icon>
+            View Trial Balance
+          </button>
+          <button (click)="jumpToGeneralLedger()" type="button"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 flex items-center gap-1.5 shadow-2xs transition-all">
+            <mat-icon style="font-size:16px;width:16px;height:16px">menu_book</mat-icon>
+            General Ledger
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-gray-800">
+          <thead class="bg-gray-50/90 border-b border-gray-200 text-xs font-extrabold text-gray-600 uppercase tracking-wider">
+            <tr>
+              <th class="py-3.5 px-6">Domain / Account Module</th>
+              <th class="py-3.5 px-6">GL Control Account</th>
+              <th class="py-3.5 px-6 text-right">Sub-Ledger Sum (ETB)</th>
+              <th class="py-3.5 px-6 text-right">GL Balance (ETB)</th>
+              <th class="py-3.5 px-6 text-right">Net Variance (ETB)</th>
+              <th class="py-3.5 px-6 text-center">Status</th>
+              <th class="py-3.5 px-6 text-right print-hide">Audit Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let rec of data.reconciliations" class="hover:bg-slate-50/60 transition-colors">
+              <td class="py-4 px-6 font-bold text-gray-900">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full" [ngClass]="rec.status === 'BALANCED' ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                  <span>{{ rec.controlName }}</span>
+                </div>
+              </td>
+              <td class="py-4 px-6 font-medium text-gray-600">
+                <span class="font-mono text-xs font-bold bg-slate-100 px-2 py-1 rounded border border-slate-200">
+                  {{ rec.glAccountCode }}
+                </span>
+                <span class="text-xs text-gray-500 ml-2">{{ rec.glAccountName }}</span>
+              </td>
+              <td class="py-4 px-6 text-right font-mono font-bold text-gray-900">
+                ETB {{ (rec.subLedgerTotal || 0) | number:'1.2-2' }}
+              </td>
+              <td class="py-4 px-6 text-right font-mono font-bold text-gray-900">
+                ETB {{ (rec.glAccountBalance || 0) | number:'1.2-2' }}
+              </td>
+              <td class="py-4 px-6 text-right font-mono font-extrabold" [ngClass]="rec.status === 'BALANCED' ? 'text-emerald-700' : 'text-rose-700 bg-rose-50/60'">
+                ETB {{ (rec.variance || 0) | number:'1.2-2' }}
+              </td>
+              <td class="py-4 px-6 text-center">
+                <span *ngIf="rec.status === 'BALANCED'" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                  <mat-icon style="font-size:14px;width:14px;height:14px">check_circle</mat-icon>
+                  BALANCED
+                </span>
+                <span *ngIf="rec.status !== 'BALANCED'" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300 animate-pulse">
+                  <mat-icon style="font-size:14px;width:14px;height:14px">error</mat-icon>
+                  VARIANCE DETECTED
+                </span>
+              </td>
+              <td class="py-4 px-6 text-right print-hide">
+                <button (click)="jumpToAuditLogs(undefined, rec.controlName)" type="button"
+                        class="text-xs font-bold text-blue-700 hover:text-blue-900 hover:underline inline-flex items-center gap-1">
+                  Inspect Logs
+                  <mat-icon style="font-size:14px;width:14px;height:14px">arrow_forward</mat-icon>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= MAIN SURVEILLANCE SPLIT GRID ================= -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+
+      <!-- ================= LEFT 2 COLUMNS: RISK ALERTS & ANOMALIES ================= -->
+      <section class="xl:col-span-2 space-y-6">
+
+        <div class="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-100">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center">
+                  <mat-icon style="font-size:20px;width:20px;height:20px">notifications_active</mat-icon>
+                </div>
+                <h2 class="text-xl font-black text-gray-900 tracking-tight">Real-Time Risk Alerts &amp; Anomaly Watchlist</h2>
+              </div>
+              <p class="text-xs text-gray-500 font-medium mt-1">
+                Automated surveillance flags requiring auditor inspection, review confirmation, or root cause justification.
+              </p>
+            </div>
+
+            <!-- Severity Counters -->
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300">
+                {{ criticalAlertCount }} Critical
+              </span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                {{ warningAlertCount }} Warnings
+              </span>
+            </div>
+          </div>
+
+          <!-- Alert Filters & Search Bar -->
+          <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print-hide">
+            <!-- Filter Pills -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button (click)="selectedAlertCategory = 'ALL'" type="button"
+                      class="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+                      [ngClass]="selectedAlertCategory === 'ALL' ? 'bg-[#1e3a5f] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'">
+                All ({{ data.recentAlerts.length }})
+              </button>
+              <button (click)="selectedAlertCategory = 'CRITICAL'" type="button"
+                      class="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+                      [ngClass]="selectedAlertCategory === 'CRITICAL' ? 'bg-rose-700 text-white' : 'bg-rose-50 text-rose-800 hover:bg-rose-100'">
+                Critical Only
+              </button>
+              <button (click)="selectedAlertCategory = 'REVERSAL'" type="button"
+                      class="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+                      [ngClass]="selectedAlertCategory === 'REVERSAL' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'">
+                Reversals
+              </button>
+              <button (click)="selectedAlertCategory = 'DELETION'" type="button"
+                      class="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+                      [ngClass]="selectedAlertCategory === 'DELETION' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-800 hover:bg-rose-100'">
+                Deletions
+              </button>
+              <button (click)="selectedAlertCategory = 'SOD_VIOLATION'" type="button"
+                      class="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+                      [ngClass]="selectedAlertCategory === 'SOD_VIOLATION' ? 'bg-purple-700 text-white' : 'bg-purple-50 text-purple-800 hover:bg-purple-100'">
+                SoD / Maker-Checker
+              </button>
+              <button (click)="selectedAlertCategory = 'LARGE_TRANSACTION'" type="button"
+                      class="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+                      [ngClass]="selectedAlertCategory === 'LARGE_TRANSACTION' ? 'bg-blue-700 text-white' : 'bg-blue-50 text-blue-800 hover:bg-blue-100'">
+                AML / Large
+              </button>
+              <button (click)="selectedAlertCategory = 'AFTER_HOURS'" type="button"
+                      class="px-3 py-1 rounded-lg text-xs font-bold transition-all"
+                      [ngClass]="selectedAlertCategory === 'AFTER_HOURS' ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'">
+                After-Hours
+              </button>
+            </div>
+
+            <!-- Search input -->
+            <div class="relative w-full sm:w-64">
+              <mat-icon class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" style="font-size:16px;width:16px;height:16px">search</mat-icon>
+              <input type="text" [(ngModel)]="alertSearchTerm" placeholder="Filter alerts..."
+                     class="w-full pl-9 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+              <button *ngIf="alertSearchTerm" (click)="alertSearchTerm = ''" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <mat-icon style="font-size:14px;width:14px;height:14px">close</mat-icon>
+              </button>
+            </div>
+          </div>
+
+          <!-- Alert Cards Feed -->
+          <div class="mt-5 space-y-3">
+            <div *ngIf="filteredAlerts.length === 0" class="p-12 text-center text-gray-400 bg-slate-50/60 rounded-2xl border border-dashed border-gray-200">
+              <mat-icon style="font-size:44px;width:44px;height:44px" class="text-emerald-500 mb-2">verified</mat-icon>
+              <p class="text-base font-extrabold text-gray-800">No anomaly alerts found for this filter</p>
+              <p class="text-xs text-gray-500 mt-1">All scanned activities conform to standard operational governance rules.</p>
+            </div>
+
+            <div *ngFor="let alert of filteredAlerts"
+                 class="alert-card p-4 md:p-5 rounded-2xl border border-gray-200 bg-white flex flex-col md:flex-row md:items-center justify-between gap-4"
+                 [ngClass]="isAlertReviewed(alert.id) ? 'reviewed' : ''">
+
+              <div class="flex items-start gap-3.5 flex-1 min-w-0">
+                <!-- Severity Indicator -->
+                <div class="mt-0.5 shrink-0">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] uppercase tracking-wider"
+                        [ngClass]="getSeverityBadgeClass(alert.severity)">
+                    <mat-icon style="font-size:14px;width:14px;height:14px">
+                      {{ alert.severity === 'CRITICAL' ? 'report' : (alert.severity === 'WARNING' ? 'warning' : 'info') }}
+                    </mat-icon>
+                    {{ alert.severity }}
+                  </span>
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-extrabold text-gray-900 text-sm md:text-base leading-tight">{{ alert.title }}</h3>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 uppercase">
+                      {{ alert.category }}
+                    </span>
+                    <span *ngIf="isAlertReviewed(alert.id)" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      &check; REVIEWED
+                    </span>
+                  </div>
+
+                  <p class="text-xs md:text-sm text-gray-600 mt-1 font-medium leading-relaxed">
+                    {{ alert.description }}
+                  </p>
+
+                  <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500 font-medium">
+                    <div class="flex items-center gap-1.5" *ngIf="alert.username">
+                      <mat-icon style="font-size:14px;width:14px;height:14px" class="text-gray-400">person</mat-icon>
+                      <span class="font-bold text-gray-800">{{ alert.userFullName || alert.username }}</span>
+                      <span class="text-gray-400" *ngIf="alert.userFullName">({{ alert.username }})</span>
+                    </div>
+
+                    <span class="text-gray-300" *ngIf="alert.username">&bull;</span>
+
+                    <div class="flex items-center gap-1.5" *ngIf="alert.timestamp">
+                      <mat-icon style="font-size:14px;width:14px;height:14px" class="text-gray-400">schedule</mat-icon>
+                      <span>{{ alert.timestamp | date:'short' }}</span>
+                      <span class="text-blue-600 font-bold">({{ getRelativeTime(alert.timestamp) }})</span>
+                    </div>
+
+                    <span class="text-gray-300" *ngIf="alert.amount">&bull;</span>
+
+                    <div class="font-mono font-extrabold text-gray-900" *ngIf="alert.amount">
+                      ETB {{ alert.amount | number:'1.2-2' }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Inspection & Review Action Buttons -->
+              <div class="flex items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 print-hide">
+                <button (click)="inspectAlert(alert)" type="button"
+                        class="px-3.5 py-1.5 bg-[#1e3a5f] hover:bg-[#152a45] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-2xs transition-all">
+                  <mat-icon style="font-size:15px;width:15px;height:15px">visibility</mat-icon>
+                  Inspect Snapshot
+                </button>
+
+                <button (click)="markAlertReviewed(alert.id, $event)" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1"
+                        [ngClass]="isAlertReviewed(alert.id) ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100'">
+                  <mat-icon style="font-size:15px;width:15px;height:15px">{{ isAlertReviewed(alert.id) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                  {{ isAlertReviewed(alert.id) ? 'Reviewed' : 'Review' }}
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= RIGHT COLUMN: OPERATOR SURVEILLANCE & ACTIVITY BREAKDOWNS ================= -->
+      <section class="space-y-6">
+
+        <!-- 1. Operator Risk Scoreboard -->
+        <div class="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6">
+          <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center">
+                <mat-icon style="font-size:20px;width:20px;height:20px">badge</mat-icon>
+              </div>
+              <div>
+                <h3 class="text-base font-black text-gray-900">Operator Surveillance Scoreboard</h3>
+                <p class="text-xs text-gray-500 font-medium">Activity and risk weight by system user</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-gray-400">{{ data.topOperators.length }} Users</span>
+          </div>
+
+          <div class="mt-4 divide-y divide-gray-100 max-h-[380px] overflow-y-auto">
+            <div *ngIf="data.topOperators.length === 0" class="py-8 text-center text-xs text-gray-400">
+              No operator logs recorded for this period.
+            </div>
+
+            <div *ngFor="let op of data.topOperators" class="py-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="operator-avatar" [ngClass]="op.riskTier === 'HIGH' ? 'bg-rose-100 text-rose-800' : (op.riskTier === 'MEDIUM' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')">
+                  {{ getUserInitials(op.userFullName, op.username) }}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-gray-900 truncate">{{ op.userFullName || op.username }}</p>
+                  <div class="flex items-center gap-2 text-xs text-gray-500">
+                    <span>{{ op.totalActions }} actions</span>
+                    <span>&bull;</span>
+                    <span [ngClass]="(op.reversalsCount + op.deletesCount + op.afterHoursCount) > 0 ? 'text-amber-700 font-bold' : ''">
+                      {{ op.reversalsCount + op.deletesCount + op.afterHoursCount }} risk events
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="shrink-0 flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase" [ngClass]="getRiskLevelClass(op.riskTier)">
+                  {{ op.riskTier }}
+                </span>
+                <button (click)="jumpToAuditLogs(undefined, undefined)" type="button" class="text-gray-400 hover:text-gray-600 print-hide">
+                  <mat-icon style="font-size:16px;width:16px;height:16px">chevron_right</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Action Breakdown -->
+        <div class="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6">
+          <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
+                <mat-icon style="font-size:20px;width:20px;height:20px">pie_chart</mat-icon>
+              </div>
+              <div>
+                <h3 class="text-base font-black text-gray-900">Audit Action Distribution</h3>
+                <p class="text-xs text-gray-500 font-medium">Logged transaction categories</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-3">
+            <div *ngFor="let item of data.actionBreakdown" class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-gray-800">{{ item.action }}</span>
+                <span class="font-mono font-bold text-gray-600">{{ item.count }} ({{ item.percentage | number:'1.0-1' }}%)</span>
+              </div>
+              <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500"
+                     [ngClass]="item.action === 'REVERSE' ? 'bg-amber-500' : (item.action === 'DELETE' ? 'bg-rose-500' : (item.action === 'APPROVE' ? 'bg-emerald-500' : 'bg-blue-600'))"
+                     [style.width.%]="item.percentage">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Module Distribution -->
+        <div class="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6">
+          <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                <mat-icon style="font-size:20px;width:20px;height:20px">layers</mat-icon>
+              </div>
+              <div>
+                <h3 class="text-base font-black text-gray-900">Module Activity Distribution</h3>
+                <p class="text-xs text-gray-500 font-medium">Sub-system transaction volume</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <div *ngFor="let mod of data.moduleBreakdown" class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">{{ mod.module }}</span>
+              <div class="flex items-baseline justify-between mt-1">
+                <span class="text-lg font-black text-slate-900">{{ mod.count }}</span>
+                <span class="text-xs font-semibold text-slate-500">{{ mod.percentage | number:'1.0-1' }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+  </ng-container>
+
+  <!-- ================= DETAIL INSPECTION MODAL (ROW-BY-ROW ULTRA LEGIBLE) ================= -->
+  <div *ngIf="detailModalOpen && selectedLog" class="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/60 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200 animate-in fade-in zoom-in duration-150">
+
+      <!-- Modal Header -->
+      <div class="px-7 py-5 border-b border-gray-200 bg-slate-50/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <span class="action-badge" [ngClass]="getActionClass(selectedLog.action)">
+            <mat-icon>{{ getActionIcon(selectedLog.action) }}</mat-icon>
+            {{ selectedLog.action }}
+          </span>
+          <div>
+            <h2 class="text-xl font-extrabold text-gray-900 tracking-tight leading-tight">Supervisory Entity Inspection</h2>
+            <p class="text-sm text-gray-500 font-medium">{{ selectedLog.module || 'SYSTEM' }} &bull; {{ selectedLog.entityName || 'Entity Record' }}</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Tab Switcher -->
+          <div class="flex items-center bg-gray-200/80 p-1 rounded-xl gap-1">
+            <button type="button" class="tab-btn" [class.active]="activeModalTab === 'structured'" (click)="activeModalTab = 'structured'">
+              <mat-icon style="font-size:18px;width:18px;height:18px">view_quilt</mat-icon>
+              Structured Row-by-Row
+            </button>
+            <button type="button" class="tab-btn" [class.active]="activeModalTab === 'raw'" (click)="activeModalTab = 'raw'">
+              <mat-icon style="font-size:18px;width:18px;height:18px">code</mat-icon>
+              Raw Technical JSON
+            </button>
+          </div>
+
+          <button (click)="closeDetails()" mat-icon-button class="text-gray-400 hover:text-gray-700">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-7 md:p-8 overflow-y-auto space-y-6 text-sm text-gray-800">
+
+        <!-- Metadata Summary Box -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Date &amp; Time</p>
+            <p class="text-sm md:text-base font-bold text-slate-900 mt-1">{{ selectedLog.timestamp | date:'medium' }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Performed By</p>
+            <p class="text-sm md:text-base font-bold text-slate-900 mt-1 truncate" [title]="selectedLog.userFullName || selectedLog.username || 'System'">
+              {{ selectedLog.userFullName || '—' }} ({{ selectedLog.username || 'System' }})
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Module / Entity</p>
+            <p class="text-sm md:text-base font-bold text-slate-900 mt-1">{{ selectedLog.module || '—' }} &bull; {{ selectedLog.entityName || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">IP &amp; Status</p>
+            <p class="font-mono text-sm md:text-base font-bold text-slate-900 mt-1">
+              {{ selectedLog.ipAddress || '—' }} &bull;
+              <span [class.text-emerald-700]="(selectedLog.status || 'SUCCESS') === 'SUCCESS'" [class.text-rose-700]="selectedLog.status === 'FAILED'">
+                {{ selectedLog.status || 'SUCCESS' }}
+              </span>
+            </p>
+          </div>
+
+          <!-- Entity ID Full Width -->
+          <div class="col-span-2 md:col-span-4" *ngIf="selectedLog.entityId">
+            <div class="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+              <div>
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Target Entity ID (UUID)</span>
+                <span class="font-mono text-sm font-bold text-slate-900 select-all">{{ selectedLog.entityId }}</span>
+              </div>
+              <button (click)="copyEntityId(selectedLog.entityId, $event)"
+                      type="button"
+                      class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition-colors">
+                <mat-icon style="font-size:16px;width:16px;height:16px">{{ copiedEntityId ? 'check' : 'content_copy' }}</mat-icon>
+                {{ copiedEntityId ? 'Copied!' : 'Copy ID' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description Box -->
+        <div class="p-4 md:p-5 bg-blue-50/80 border border-blue-200 rounded-2xl text-blue-950 font-medium text-sm md:text-base leading-relaxed flex items-start gap-3.5 shadow-2xs">
+          <mat-icon class="text-blue-600 shrink-0 mt-0.5" style="font-size:22px;width:22px;height:22px">info</mat-icon>
+          <div>{{ selectedLog.description }}</div>
+        </div>
+
+        <!-- ================= STRUCTURED VIEW ================= -->
+        <div *ngIf="activeModalTab === 'structured'" class="space-y-6">
+
+          <!-- 1. EDIT / UPDATE ACTION: Detailed Side-by-Side Diff Table -->
+          <div *ngIf="isEdit(selectedLog.action)" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-200">
+              <div class="flex items-center gap-3">
+                <span class="font-extrabold text-gray-900 text-base">Field-by-Field Value Differences</span>
+                <span *ngIf="getChangedCount(selectedLog.oldValues, selectedLog.newValues) > 0"
+                      class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                  {{ getChangedCount(selectedLog.oldValues, selectedLog.newValues) }} field(s) modified
+                </span>
+                <span *ngIf="getChangedCount(selectedLog.oldValues, selectedLog.newValues) === 0"
+                      class="px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200">
+                  No changes detected
+                </span>
+              </div>
+
+              <!-- Filter Toggle -->
+              <label class="flex items-center gap-2 cursor-pointer text-sm font-semibold text-gray-700 select-none">
+                <input type="checkbox" [(ngModel)]="showOnlyModified" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                Show modified fields only
+              </label>
+            </div>
+
+            <!-- Search Filter Bar for Diff -->
+            <div *ngIf="getFieldDiffs(selectedLog.oldValues, selectedLog.newValues).length > 4" class="relative">
+              <mat-icon class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px;width:18px;height:18px">search</mat-icon>
+              <input type="text" [(ngModel)]="propertySearchTerm" placeholder="Filter fields by name, key, or value..."
+                     class="w-full pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs" />
+              <button *ngIf="propertySearchTerm" (click)="propertySearchTerm = ''" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
+              </button>
+            </div>
+
+            <!-- Diff Table -->
+            <div *ngIf="getFieldDiffs(selectedLog.oldValues, selectedLog.newValues).length > 0; else noDiffFallback"
+                 class="overflow-hidden rounded-2xl border border-gray-200 shadow-xs bg-white">
+              <table class="diff-table">
+                <thead>
+                  <tr>
+                    <th class="w-1/3">Property / Field</th>
+                    <th class="w-1/3 text-rose-900 bg-rose-50/90 border-b-2 border-rose-200">
+                      <span class="inline-flex items-center gap-1.5">
+                        <mat-icon style="font-size:16px;width:16px;height:16px">history</mat-icon>
+                        Prior State (Old Value)
+                      </span>
+                    </th>
+                    <th class="w-1/3 text-emerald-900 bg-emerald-50/90 border-b-2 border-emerald-200">
+                      <span class="inline-flex items-center gap-1.5">
+                        <mat-icon style="font-size:16px;width:16px;height:16px">check_circle</mat-icon>
+                        Updated State (New Value)
+                      </span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 bg-white">
+                  <tr *ngFor="let diff of getFilteredFieldDiffs(selectedLog.oldValues, selectedLog.newValues)"
+                      [class.diff-row-changed]="diff.changed">
+                    <td>
+                      <div class="flex items-center gap-2">
+                        <span *ngIf="diff.changed" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" matTooltip="Modified Value"></span>
+                        <span class="font-bold text-gray-900 text-sm">{{ diff.label }}</span>
+                      </div>
+                      <span class="block text-xs text-gray-400 font-mono mt-0.5">{{ diff.key }}</span>
+                    </td>
+                    <td>
+                      <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 text-rose-950 font-mono text-xs md:text-sm leading-relaxed"
+                           [class.line-through]="diff.changed">
+                        <div class="flex items-center justify-between mb-1" *ngIf="diff.changed">
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-200 text-rose-800 uppercase">Prior</span>
+                        </div>
+                        <span class="break-words whitespace-pre-wrap">{{ diff.oldVal }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-emerald-950 font-mono text-xs md:text-sm leading-relaxed"
+                           [class.font-bold]="diff.changed">
+                        <div class="flex items-center justify-between mb-1" *ngIf="diff.changed">
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-800 uppercase">Updated</span>
+                        </div>
+                        <span class="break-words whitespace-pre-wrap">{{ diff.newVal }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-template #noDiffFallback>
+              <div class="p-6 bg-gray-50 rounded-2xl text-center text-gray-600 font-medium">
+                No field-level diff could be generated. Inspect the Raw Technical JSON tab for raw payload data.
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- 2. REVERSE ACTION: Dedicated Reversal State Card & Comparison Table -->
+          <div *ngIf="isReverse(selectedLog.action)" class="space-y-5">
+            <div class="p-5 bg-amber-50 border border-amber-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-center gap-3 text-amber-950">
+                <mat-icon class="text-amber-600" style="font-size:28px;width:28px;height:28px">undo</mat-icon>
+                <div>
+                  <h3 class="font-extrabold text-base">Transaction Reversal Summary</h3>
+                  <p class="text-xs md:text-sm text-amber-800 mt-0.5">This action reversed a previously posted or approved transaction back to a prior or pending stage.</p>
+                </div>
+              </div>
+              <span class="action-badge badge-reverse text-sm">REVERSED</span>
+            </div>
+
+            <div *ngIf="getProperties(selectedLog.oldValues).length > 0 && getProperties(selectedLog.newValues).length > 0; else singleReverseView"
+                 class="overflow-hidden rounded-2xl border border-slate-200 shadow-xs bg-white">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200">
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-1/3">Property / Field</th>
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-rose-900 bg-rose-50/80 w-1/3 border-b-2 border-rose-200">Reversed State (Prior)</th>
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-emerald-900 bg-emerald-50/80 w-1/3 border-b-2 border-emerald-200">Restored State &amp; Notes</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr *ngFor="let diff of getFilteredFieldDiffs(selectedLog.oldValues, selectedLog.newValues)" [class.bg-slate-50/50]="diff.changed">
+                    <td class="py-3.5 px-5 align-middle">
+                      <span class="font-bold text-slate-900 text-sm block">{{ diff.label }}</span>
+                      <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ diff.key }}</span>
+                    </td>
+                    <td class="py-3.5 px-5 align-middle font-mono text-xs md:text-sm text-slate-800">
+                      {{ diff.oldVal }}
+                    </td>
+                    <td class="py-3.5 px-5 align-middle font-mono text-xs md:text-sm text-slate-800 font-bold">
+                      {{ diff.newVal }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Single State Fallback for Reversal -->
+            <ng-template #singleReverseView>
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                    <mat-icon class="text-amber-600" style="font-size:18px;width:18px;height:18px">receipt_long</mat-icon>
+                    Reversed Record Snapshot Attributes
+                  </h4>
+                  <button (click)="copyPropertiesAsJson(selectedLog.oldValues || selectedLog.newValues)" type="button"
+                          class="px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs">
+                    <mat-icon style="font-size:15px;width:15px;height:15px">content_copy</mat-icon>
+                    Copy as JSON
+                  </button>
+                </div>
+
+                <div *ngIf="getProperties(selectedLog.oldValues || selectedLog.newValues).length > 0; else rawRevFallback"
+                     class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-2/5 sm:w-1/3">Property / Field</th>
+                        <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-3/5 sm:w-2/3">Recorded Value</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr *ngFor="let prop of getFilteredProperties(selectedLog.oldValues || selectedLog.newValues); let odd = odd"
+                          [class.bg-slate-50/50]="odd" class="hover:bg-blue-50/40 transition-colors">
+                        <td class="py-3.5 px-5 align-middle">
+                          <span class="font-bold text-slate-900 text-sm block leading-tight">{{ prop.label }}</span>
+                          <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ prop.key }}</span>
+                        </td>
+                        <td class="py-3.5 px-5 align-middle">
+                          <ng-container *ngIf="prop.type === 'status'">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs" [ngClass]="getStatusBadgeClass(prop.value)">
+                              <span class="w-1.5 h-1.5 rounded-full" [ngClass]="getStatusDotClass(prop.value)"></span>
+                              {{ prop.value }}
+                            </span>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'currency'">
+                            <span class="font-mono font-extrabold text-slate-900 text-sm md:text-base">{{ prop.value }}</span>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'date'">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <div class="flex items-center gap-1.5 text-slate-900 font-semibold text-sm">
+                                <mat-icon class="text-slate-400" style="font-size:16px;width:16px;height:16px">calendar_today</mat-icon>
+                                <span>{{ prop.value }}</span>
+                              </div>
+                            </div>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'uuid'">
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg max-w-full">
+                              <span class="font-mono text-xs font-bold text-slate-800 select-all truncate">{{ prop.value }}</span>
+                              <button (click)="copyPropertyValue(prop.value, prop.key, $event)" type="button" class="text-slate-400 hover:text-slate-700">
+                                <mat-icon style="font-size:15px;width:15px;height:15px">{{ copiedPropKey === prop.key ? 'check' : 'content_copy' }}</mat-icon>
+                              </button>
+                            </div>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'empty'">
+                            <span class="text-slate-300 font-bold text-base">—</span>
+                            <span class="text-xs text-slate-400 italic ml-2">Empty / Not set</span>
+                          </ng-container>
+                          <ng-container *ngIf="prop.type === 'text'">
+                            <span class="text-sm font-medium text-slate-800 break-words">{{ prop.value }}</span>
+                          </ng-container>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <ng-template #rawRevFallback>
+                  <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 font-mono text-sm">
+                    {{ selectedLog.oldValues || selectedLog.newValues || 'No reversal details available.' }}
+                  </div>
+                </ng-template>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- 3. DEFAULT RECORD SNAPSHOT ATTRIBUTES (Single row-by-row table for CREATE, DELETE, INSPECT) -->
+          <div *ngIf="!isEdit(selectedLog.action) && !isReverse(selectedLog.action)" class="space-y-4">
+            <div class="p-4 md:p-5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-slate-900">
+              <div class="flex items-center gap-3">
+                <mat-icon class="text-blue-600" style="font-size:26px;width:26px;height:26px">ballot</mat-icon>
+                <div>
+                  <h3 class="font-extrabold text-base">Entity Record State Attributes</h3>
+                  <p class="text-xs md:text-sm text-slate-600 mt-0.5">Underlying entity snapshot captured for this transaction.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-3 py-1 bg-slate-200 text-slate-800 rounded-full text-xs font-bold">
+                  {{ getProperties(selectedLog.newValues || selectedLog.oldValues).length }} attributes recorded
+                </span>
+                <button (click)="copyPropertiesAsJson(selectedLog.newValues || selectedLog.oldValues)" type="button"
+                        class="px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs">
+                  <mat-icon style="font-size:15px;width:15px;height:15px">content_copy</mat-icon>
+                  Copy JSON
+                </button>
+              </div>
+            </div>
+
+            <!-- Search Filter Bar -->
+            <div *ngIf="getProperties(selectedLog.newValues || selectedLog.oldValues).length > 4" class="relative">
+              <mat-icon class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px;width:18px;height:18px">search</mat-icon>
+              <input type="text" [(ngModel)]="propertySearchTerm" placeholder="Filter attributes by name, key, or value..."
+                     class="w-full pl-10 pr-10 py-2 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs" />
+              <button *ngIf="propertySearchTerm" (click)="propertySearchTerm = ''" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
+              </button>
+            </div>
+
+            <!-- Row-by-Row Table -->
+            <div *ngIf="getProperties(selectedLog.newValues || selectedLog.oldValues).length > 0; else rawSingleFallback"
+                 class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200">
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-2/5 sm:w-1/3">
+                      Property / Field
+                    </th>
+                    <th class="py-3 px-5 text-xs font-extrabold uppercase tracking-wider text-slate-600 w-3/5 sm:w-2/3">
+                      Recorded Value
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr *ngFor="let prop of getFilteredProperties(selectedLog.newValues || selectedLog.oldValues); let odd = odd"
+                      [class.bg-slate-50/50]="odd"
+                      class="hover:bg-blue-50/40 transition-colors">
+                    <td class="py-3.5 px-5 align-middle">
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 text-sm leading-tight">{{ prop.label }}</span>
+                      </div>
+                      <span class="font-mono text-xs text-slate-400 block mt-0.5">{{ prop.key }}</span>
+                    </td>
+                    <td class="py-3.5 px-5 align-middle">
+                      <ng-container *ngIf="prop.type === 'status'">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
+                              [ngClass]="getStatusBadgeClass(prop.value)">
+                          <span class="w-1.5 h-1.5 rounded-full" [ngClass]="getStatusDotClass(prop.value)"></span>
+                          {{ prop.value }}
+                        </span>
+                      </ng-container>
+
+                      <ng-container *ngIf="prop.type === 'currency'">
+                        <span class="font-mono font-extrabold text-slate-900 text-sm md:text-base">
+                          {{ prop.value }}
+                        </span>
+                      </ng-container>
+
+                      <ng-container *ngIf="prop.type === 'date'">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <div class="flex items-center gap-1.5 text-slate-900 font-semibold text-sm">
+                            <mat-icon class="text-slate-400" style="font-size:16px;width:16px;height:16px">calendar_today</mat-icon>
+                            <span>{{ prop.value }}</span>
+                          </div>
+                        </div>
+                      </ng-container>
+
+                      <ng-container *ngIf="prop.type === 'uuid'">
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg max-w-full">
+                          <span class="font-mono text-xs font-bold text-slate-800 select-all truncate">{{ prop.value }}</span>
+                          <button (click)="copyPropertyValue(prop.value, prop.key, $event)" type="button" class="text-slate-400 hover:text-slate-700">
+                            <mat-icon style="font-size:15px;width:15px;height:15px">{{ copiedPropKey === prop.key ? 'check' : 'content_copy' }}</mat-icon>
+                          </button>
+                        </div>
+                      </ng-container>
+
+                      <ng-container *ngIf="prop.type === 'empty'">
+                        <span class="text-slate-300 font-bold text-base">—</span>
+                        <span class="text-xs text-slate-400 italic ml-2">Empty / Not set</span>
+                      </ng-container>
+
+                      <ng-container *ngIf="prop.type === 'text'">
+                        <span class="text-sm font-medium text-slate-800 break-words">{{ prop.value }}</span>
+                      </ng-container>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ng-template #rawSingleFallback>
+              <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 font-mono text-sm leading-relaxed">
+                {{ selectedLog.newValues || selectedLog.oldValues || 'No recorded payload data for this activity.' }}
+              </div>
+            </ng-template>
+          </div>
+
+        </div>
+
+        <!-- ================= RAW TECHNICAL JSON VIEW ================= -->
+        <div *ngIf="activeModalTab === 'raw'" class="space-y-5">
+          <div *ngIf="selectedLog.oldValues" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Previous State Raw JSON (oldValues)</span>
+              <button (click)="copyToClipboard(formatJson(selectedLog.oldValues))" type="button"
+                      class="text-xs text-blue-600 font-semibold hover:underline flex items-center gap-1">
+                <mat-icon style="font-size:14px;width:14px;height:14px">content_copy</mat-icon>
+                Copy
+              </button>
+            </div>
+            <pre class="p-4 bg-slate-900 text-slate-100 rounded-2xl overflow-x-auto text-xs font-mono border border-slate-800 shadow-inner max-h-60">{{ formatJson(selectedLog.oldValues) }}</pre>
+          </div>
+
+          <div *ngIf="selectedLog.newValues" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Current State Raw JSON (newValues)</span>
+              <button (click)="copyToClipboard(formatJson(selectedLog.newValues))" type="button"
+                      class="text-xs text-blue-600 font-semibold hover:underline flex items-center gap-1">
+                <mat-icon style="font-size:14px;width:14px;height:14px">content_copy</mat-icon>
+                Copy
+              </button>
+            </div>
+            <pre class="p-4 bg-slate-900 text-slate-100 rounded-2xl overflow-x-auto text-xs font-mono border border-slate-800 shadow-inner max-h-60">{{ formatJson(selectedLog.newValues) }}</pre>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-7 py-4 border-t border-gray-200 bg-slate-50/90 flex items-center justify-between">
+        <div class="text-xs text-slate-400 font-mono">
+          Inspection Timestamp: {{ selectedLog.timestamp }}
+        </div>
+        <button (click)="closeDetails()" type="button"
+                class="px-5 py-2 rounded-xl text-sm font-bold bg-[#1e3a5f] hover:bg-[#152a45] text-white shadow-xs transition-colors">
+          Close Inspection
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

@@ -65,7 +65,7 @@ export class EducationListComponent implements OnInit, AfterViewInit {
 
   onDelete(e: LookupItem) {
     if (!e.id) return;
-    if (confirm(`Delete education level "${e.name}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteEducation({ id: e.id }));
     }
   }

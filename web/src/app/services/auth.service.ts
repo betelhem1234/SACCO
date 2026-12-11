@@ -9,6 +9,15 @@ export interface JwtResponse {
     username: string;
     email: string;
     roles: string[];
+    permissions?: string[];
+}
+
+export interface MeResponse {
+    id: string;
+    username: string;
+    email: string;
+    roles: string[];
+    permissions: string[];
 }
 
 @Injectable({
@@ -31,5 +40,9 @@ export class AuthService {
         return this.http.post<{ accessToken: string, refreshToken: string }>(`${this.authUrl}/refresh`, {
             refreshToken: token
         });
+    }
+
+    getMe(): Observable<MeResponse> {
+        return this.http.get<MeResponse>(`${this.authUrl}/me`);
     }
 }

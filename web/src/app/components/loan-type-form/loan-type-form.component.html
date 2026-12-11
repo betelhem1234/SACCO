@@ -21,6 +21,16 @@
             <input matInput formControlName="description" />
             <mat-icon matPrefix class="mr-2" style="color:#94a3b8">description</mat-icon>
           </mat-form-field>
+
+          <!-- Loan Category -->
+          <mat-form-field appearance="outline" class="w-full col-span-2">
+            <mat-label>Loan Category</mat-label>
+            <mat-select formControlName="loanCategory" required>
+              <mat-option value="NORMAL">Normal (Standard PMT Amortization with Gender Rates)</mat-option>
+              <mat-option value="DUNIA">DUNIA (Interest-Free Islamic Financing with Commission)</mat-option>
+            </mat-select>
+            <mat-icon matPrefix class="mr-2" style="color:#94a3b8">category</mat-icon>
+          </mat-form-field>
           
           <!-- Requirements -->
           <mat-form-field appearance="outline" class="w-full">
@@ -48,22 +58,10 @@
             <input matInput formControlName="maximumRepaymentMonths" type="number" required />
           </mat-form-field>
 
-          <!-- Accounts -->
+          <!-- Principal and Interest/Penalty Accounts -->
           <mat-form-field appearance="outline" class="w-full">
              <mat-label>Interest Collective Acc</mat-label>
              <mat-select formControlName="interestCollectiveAccount">
-               <mat-option *ngFor="let acc of accounts$ | async" [value]="acc.id">{{ acc.name }}</mat-option>
-             </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full">
-             <mat-label>Late Interest Collective Acc</mat-label>
-             <mat-select formControlName="lateInterestCollectiveAccount">
-               <mat-option *ngFor="let acc of accounts$ | async" [value]="acc.id">{{ acc.name }}</mat-option>
-             </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full">
-             <mat-label>Late Interest Payable Acc</mat-label>
-             <mat-select formControlName="lateInterestPayableAccount">
                <mat-option *ngFor="let acc of accounts$ | async" [value]="acc.id">{{ acc.name }}</mat-option>
              </mat-select>
           </mat-form-field>
@@ -86,33 +84,37 @@
              </mat-select>
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full">
-             <mat-label>Transfer Fee Collective Acc</mat-label>
-             <mat-select formControlName="transferFeeCollectiveAccount">
+             <mat-label>Late Interest Collective Acc</mat-label>
+             <mat-select formControlName="lateInterestCollectiveAccount">
                <mat-option *ngFor="let acc of accounts$ | async" [value]="acc.id">{{ acc.name }}</mat-option>
              </mat-select>
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full">
-             <mat-label>Service Fee Collective Acc</mat-label>
-             <mat-select formControlName="serviceFeeCollectiveAccount">
-               <mat-option *ngFor="let acc of accounts$ | async" [value]="acc.id">{{ acc.name }}</mat-option>
-             </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full">
-             <mat-label>Insurance Fee Collective Acc</mat-label>
-             <mat-select formControlName="insuranceFeeCollectiveAccount">
+             <mat-label>Late Interest Payable Acc</mat-label>
+             <mat-select formControlName="lateInterestPayableAccount">
                <mat-option *ngFor="let acc of accounts$ | async" [value]="acc.id">{{ acc.name }}</mat-option>
              </mat-select>
           </mat-form-field>
           
-          <!-- Interest Amounts -->
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Male Interest Amount</mat-label>
-            <input matInput formControlName="maleInterestAmount" type="number" required />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Female Interest Amount</mat-label>
-            <input matInput formControlName="femaleInterestAmount" type="number" required />
-          </mat-form-field>
+          <!-- Interest / Commission Rates -->
+          <ng-container *ngIf="form.get('loanCategory')?.value !== 'DUNIA'">
+            <mat-form-field appearance="outline" class="w-full">
+              <mat-label>Male Interest Rate (Annual %)</mat-label>
+              <input matInput formControlName="maleInterestAmount" type="number" required />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="w-full">
+              <mat-label>Female Interest Rate (Annual %)</mat-label>
+              <input matInput formControlName="femaleInterestAmount" type="number" required />
+            </mat-form-field>
+          </ng-container>
+
+          <ng-container *ngIf="form.get('loanCategory')?.value === 'DUNIA'">
+            <mat-form-field appearance="outline" class="w-full col-span-2">
+              <mat-label>Commission Rate (%) / Saving Interest Tax</mat-label>
+              <input matInput formControlName="commissionRate" type="number" required />
+              <mat-hint>Percentage commission borrower pays over the loan duration (e.g. 5%)</mat-hint>
+            </mat-form-field>
+          </ng-container>
           
           <!-- Other -->
           <mat-form-field appearance="outline" class="w-full">

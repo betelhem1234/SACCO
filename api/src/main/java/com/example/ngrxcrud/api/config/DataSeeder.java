@@ -22,19 +22,19 @@ public class DataSeeder {
                                    PasswordEncoder passwordEncoder) {
         return args -> {
             // Seed Admin Role
-            Role adminRole = roleRepository.findByName(RoleType.SUPER_ADMIN)
+            Role adminRole = roleRepository.findByName(RoleType.SUPER_ADMIN.name())
                     .orElseGet(() -> {
                         Role newRole = new Role();
-                        newRole.setName(RoleType.SUPER_ADMIN);
+                        newRole.setName(RoleType.SUPER_ADMIN.name());
                         newRole.setDescription("System Administrator");
                         return roleRepository.save(newRole);
                     });
 
             // Seed USER Role
-            roleRepository.findByName(RoleType.ACCOUNTANT)
+            roleRepository.findByName(RoleType.ACCOUNTANT.name())
                     .orElseGet(() -> {
                         Role newRole = new Role();
-                        newRole.setName(RoleType.ACCOUNTANT);
+                        newRole.setName(RoleType.ACCOUNTANT.name());
                         newRole.setDescription("Accountant");
                         return roleRepository.save(newRole);
                     });
@@ -142,6 +142,9 @@ public class DataSeeder {
             ensureSetting(settingRepository, "transfer_service_fee_flat", "0");
             ensureSetting(settingRepository, "transfer_service_fee_percentage", "0");
             ensureSetting(settingRepository, "transfer_fee_payment_stage", "SAME_TIME");
+            ensureSetting(settingRepository, "dividend_member_percentage", "60");
+            ensureSetting(settingRepository, "dividend_reservation_percentage", "25");
+            ensureSetting(settingRepository, "dividend_additional_percentage", "15");
         };
     }
 

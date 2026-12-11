@@ -50,4 +50,13 @@ public class ShareSubscription {
 
     @Column(name = "approved_at")
     private Long approvedAt;
+
+    @Column(name = "requested_by")
+    private UUID requestedBy;
+
+    @Column(name = "rejected_by")
+    private UUID rejectedBy;
+
+    @Column(name = "rejected_at")
+    private Long rejectedAt;
 }

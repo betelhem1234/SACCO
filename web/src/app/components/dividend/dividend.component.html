@@ -1,0 +1,80 @@
+<section class="p-6" style="background:#f0f4f8;min-height:100%">
+  <div class="max-w-full mx-auto">
+
+    <!-- Header -->
+    <div class="flex flex-wrap justify-between items-center gap-2 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
+          <mat-icon style="color:white;font-size:20px">redeem</mat-icon>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold" style="color:#1e293b">Dividends</h1>
+          <p class="text-xs" style="color:#64748b">Distribute net profit to members based on their day-weighted share holdings</p>
+        </div>
+      </div>
+      <button (click)="onGenerate()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border-0 cursor-pointer text-white" style="background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
+        <mat-icon style="font-size:18px">add</mat-icon> Generate Dividend
+      </button>
+    </div>
+
+    <div *ngIf="dividends.length === 0" class="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center py-20 text-center">
+      <mat-icon style="font-size:56px;color:#cbd5e1;width:56px;height:56px">redeem</mat-icon>
+      <p class="font-medium mt-4" style="color:#64748b">No dividends generated yet</p>
+      <p class="text-sm mt-1" style="color:#94a3b8">Click "Generate Dividend" to distribute net profit for a period</p>
+      <button mat-raised-button color="primary" (click)="onGenerate()" class="mt-5 px-6 py-2.5 rounded-lg font-semibold text-white" style="background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
+        <mat-icon style="font-size:18px;vertical-align:-4px">add</mat-icon> Generate Dividend
+      </button>
+    </div>
+
+    <div *ngIf="dividends.length > 0" class="bg-white rounded-2xl overflow-x-auto md:overflow-x-visible shadow-sm border" style="border-color:#e2e8f0">
+      <table mat-table [dataSource]="dividends" class="w-full">
+        <ng-container matColumnDef="period">
+          <th mat-header-cell *matHeaderCellDef class="pl-6">Period</th>
+          <td mat-cell *matCellDef="let r" class="pl-6">
+            <p class="font-medium" style="color:#1e293b">{{ periodLabel(r) }}</p>
+            <p class="text-xs" style="color:#94a3b8" *ngIf="r.remark">{{ r.remark }}</p>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="netProfit">
+          <th mat-header-cell *matHeaderCellDef>Net Profit</th>
+          <td mat-cell *matCellDef="let r" class="font-semibold" style="color:#059669">{{ fmt(r.netProfitAmount) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="distribution">
+          <th mat-header-cell *matHeaderCellDef>Distribution</th>
+          <td mat-cell *matCellDef="let r" class="text-sm">
+            <span class="block">Members: <strong>{{ fmt(r.memberAmount) }}</strong></span>
+            <span class="block text-xs" style="color:#64748b">Reservation: {{ fmt(r.reservationAmount) }} · Additional: {{ fmt(r.additionalAmount) }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="dividendSharePercentage">
+          <th mat-header-cell *matHeaderCellDef>Payout Rate</th>
+          <td mat-cell *matCellDef="let r">{{ pctLabel(r.dividendSharePercentage) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let r">
+            <span class="inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full" [class]="statusClass(r)">
+              {{ statusLabel(r) }}
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Actions</th>
+          <td mat-cell *matCellDef="let r" class="text-right pr-6">
+            <button mat-icon-button matTooltip="View Distribution" (click)="onView(r)" class="!w-8 !h-8" style="color:#059669">
+              <mat-icon style="font-size:18px">visibility</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Publish to Ledger" (click)="onPublish(r)" *ngIf="!r.isPublished" class="!w-8 !h-8" style="color:#7c3aed">
+              <mat-icon style="font-size:18px">publish</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Delete" (click)="onDelete(r)" *ngIf="!r.isPublished" class="!w-8 !h-8" style="color:#ef4444">
+              <mat-icon style="font-size:18px">delete_outline</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns;"></tr>
+      </table>
+    </div>
+  </div>
+</section>

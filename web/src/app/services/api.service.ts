@@ -2,11 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  Member, Saving, Account, SavingType, SavingTypeAmountHistory, Withdrawal, SharedLoanType, LoanRequest, Loan, LoanSchedule, DisburseRequest, RepaymentRequest, DueAmountResponse, MemberSummaryPartialList, ShareSubscription, SharePurchase, ShareTransfer, MemberGroup, Transfer, AccountClassification,
+  Member, Saving, Account, SavingType, SavingTypeAmountHistory, Withdrawal, SharedLoanType, LoanRequest, Loan, LoanApprovalRequest, LoanSchedule, DisburseRequest, RepaymentRequest, DueAmountResponse, MemberSummaryPartialList, ShareSubscription, SharePurchase, ShareTransfer, ShareTransferable, MemberGroup, Transfer, AccountClassification,
   TrialBalanceReport, IncomeStatementReport, BalanceSheetReport, CashFlowReport, GeneralLedgerReport, RetainedEarningsReport, FinanceSummaryReport,
   MonthlyFinanceReport, WeeklyFinanceReport, StatementOfChangesInEquityReport, CashFlowStatementReport,
   ReportDetail, PeriodDetailParams, SavingsReport, MandatoryTrackerReport, SharePurchaseReport, WithdrawalReport, TransferReport,
   ExpenseRequest, FixedAsset, DepreciationEntry, AssetDisposal, RentalContract, RentalPayment,
+  Dividend, ShareDividend, DividendDetail, DividendPreview, AppNotification,
 } from '@sacco/shared-models';
 
 @Injectable({
@@ -302,10 +303,71 @@ export class ApiService {
         return this.http.post<LoanRequest>(`${this.apiUrl}/loans/request`, request);
     }
 
-    approveLoanRequest(requestId: string, approvedBy?: string): Observable<Loan> {
-        return this.http.post<Loan>(`${this.apiUrl}/loans/approve/${requestId}`, { approvedBy });
+    verifyLoanDocs(requestId: string, note?: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/requests/${requestId}/verify-docs`, { note });
     }
 
+    auditLoanReview(requestId: string, note?: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/requests/${requestId}/audit-review`, { note });
+    }
+
+    rejectLoanRequest(requestId: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/reject/${requestId}`, {});
+    }
+
+    approveLoanRequest(requestId: string, payload?: LoanApprovalRequest | { approvedBy?: string }): Observable<Loan> {
+        return this.http.post<Loan>(`${this.apiUrl}/loans/approve/${requestId}`, payload || {});
+    }
+
+    reverseLoanRequestStage(requestId: string, reason?: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/requests/${requestId}/reverse`, { reason });
+    }
+
+    reverseLoanApproval(requestId: string, reason?: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/requests/${requestId}/reverse-approval`, { reason });
+    }
+
+    reverseAuditReview(requestId: string, reason?: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/requests/${requestId}/reverse-audit`, { reason });
+    }
+
+    reverseDocVerification(requestId: string, reason?: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/requests/${requestId}/reverse-verification`, { reason });
+    }
+
+    reverseLoanRejection(requestId: string, reason?: string): Observable<LoanRequest> {
+        return this.http.post<LoanRequest>(`${this.apiUrl}/loans/requests/${requestId}/reverse-rejection`, { reason });
+    }
+
+
+    // Loan Reports
+    getLoanPortfolioReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/portfolio`, { params });
+    }
+    getLoanDisbursementReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/disbursements`, { params });
+    }
+    getLoanDashboardKpi(params?: any): Observable<any> {
+        return this.http.get<any>(`${this.apiUrl}/reports/loans/dashboard-kpi`, { params });
+    }
+    getLoanCollectionReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/collections`, { params });
+    }
+    getLoanArrearsReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/arrears`, { params });
+    }
+    getLoanAgingReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/aging`, { params });
+    }
+    getLoanProductPerformanceReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/product-performance`, { params });
+    }
+    getLoanWriteOffReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/write-offs`, { params });
+    }
+    getLoanMovementReport(params?: any): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/reports/loans/movement`, { params });
+    }
     // Loans
     getLoans(): Observable<Loan[]> {
         return this.http.get<Loan[]>(`${this.apiUrl}/loans`);
@@ -313,6 +375,10 @@ export class ApiService {
 
     disburseLoan(loanId: string, payload: DisburseRequest): Observable<Loan> {
         return this.http.post<Loan>(`${this.apiUrl}/loans/disburse/${loanId}`, payload);
+    }
+
+    reverseDisbursement(loanId: string, reason?: string): Observable<Loan> {
+        return this.http.post<Loan>(`${this.apiUrl}/loans/disburse/${loanId}/reverse`, { reason });
     }
 
     repayLoan(loanId: string, payload: RepaymentRequest): Observable<Loan> {
@@ -325,6 +391,14 @@ export class ApiService {
 
     getLoanDue(loanId: string): Observable<DueAmountResponse> {
         return this.http.get<DueAmountResponse>(`${this.apiUrl}/loans/${loanId}/due`);
+    }
+
+    recalculateLoanPenalty(loanId: string, referenceDate?: number): Observable<LoanSchedule[]> {
+        return this.http.post<LoanSchedule[]>(`${this.apiUrl}/loans/${loanId}/recalculate-penalty`, referenceDate ? { referenceDate } : {});
+    }
+
+    updateSchedulePenalty(scheduleId: string, penaltyAmount: number, interestOfInterestAmount: number): Observable<LoanSchedule> {
+        return this.http.put<LoanSchedule>(`${this.apiUrl}/loans/schedules/${scheduleId}/penalty`, { penaltyAmount, interestOfInterestAmount });
     }
 
     // Share Subscriptions
@@ -423,12 +497,12 @@ export class ApiService {
         return this.http.get<ShareTransfer[]>(`${this.apiUrl}/share-transfers`);
     }
 
-    addShareTransfer(transfer: ShareTransfer): Observable<ShareTransfer> {
-        return this.http.post<ShareTransfer>(`${this.apiUrl}/share-transfers`, transfer);
+    getSharesByMember(memberId: string): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/shares/purchases/member/${memberId}`);
     }
 
-    updateShareTransfer(id: string, transfer: ShareTransfer): Observable<ShareTransfer> {
-        return this.http.put<ShareTransfer>(`${this.apiUrl}/share-transfers/${id}`, transfer);
+    addShareTransfer(transfer: any): Observable<ShareTransfer> {
+        return this.http.post<ShareTransfer>(`${this.apiUrl}/share-transfers`, transfer);
     }
 
     deleteShareTransfer(id: string): Observable<void> {
@@ -442,6 +516,31 @@ export class ApiService {
 
     updateSettings(settings: Record<string, string>): Observable<Record<string, string>> {
         return this.http.put<Record<string, string>>(`${this.apiUrl}/settings`, settings);
+    }
+
+    // Dividends
+    getDividends(): Observable<Dividend[]> {
+        return this.http.get<Dividend[]>(`${this.apiUrl}/dividends`);
+    }
+
+    getDividend(id: string): Observable<DividendDetail> {
+        return this.http.get<DividendDetail>(`${this.apiUrl}/dividends/${id}`);
+    }
+
+    previewDividend(startDate: number, endDate: number): Observable<DividendPreview> {
+        return this.http.post<DividendPreview>(`${this.apiUrl}/dividends/preview`, { startDate, endDate });
+    }
+
+    generateDividend(payload: { startDate: number; endDate: number; dividendDate?: number; remark?: string }): Observable<Dividend> {
+        return this.http.post<Dividend>(`${this.apiUrl}/dividends/generate`, payload);
+    }
+
+    publishDividend(id: string): Observable<Dividend> {
+        return this.http.post<Dividend>(`${this.apiUrl}/dividends/${id}/publish`, {});
+    }
+
+    deleteDividend(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.apiUrl}/dividends/${id}`);
     }
 
     // ─── Finance reports ────────────────────────────────────────────────────
@@ -488,6 +587,16 @@ export class ApiService {
 
     getFinanceSummary(from?: number | null, to?: number | null): Observable<FinanceSummaryReport> {
         return this.http.get<FinanceSummaryReport>(`${this.apiUrl}/finance/summary`, { params: this.financeParams(from, to) });
+    }
+
+    getDueAmount(loanId: string, date?: string): Observable<DueAmountResponse> {
+        let params = new HttpParams();
+        if (date) params = params.set('date', date);
+        return this.http.get<DueAmountResponse>(`${this.apiUrl}/loans/${loanId}/due-amount`, { params });
+    }
+
+    getLoanTransactions(loanId: string): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/loans/${loanId}/transactions`);
     }
 
     getMonthlyReport(year: number): Observable<MonthlyFinanceReport> {
@@ -645,4 +754,90 @@ export class ApiService {
     deleteRentalPayment(id: string): Observable<void> {
         return this.http.delete<void>(`${this.apiUrl}/assets-expenses/rent-payments/${id}`);
     }
+
+    // Notifications
+    getNotifications(): Observable<AppNotification[]> {
+        return this.http.get<AppNotification[]>(`${this.apiUrl}/notifications`);
+    }
+
+    getUnreadNotificationsCount(): Observable<{ count: number }> {
+        return this.http.get<{ count: number }>(`${this.apiUrl}/notifications/unread-count`);
+    }
+
+    markNotificationRead(id: string): Observable<AppNotification> {
+        return this.http.patch<AppNotification>(`${this.apiUrl}/notifications/${id}/read`, {});
+    }
+
+    // ACL
+    getPermissions(): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/acl/permissions`);
+    }
+
+    getAclRoles(): Observable<any[]> {
+        return this.http.get<any[]>(`${this.apiUrl}/acl/roles`);
+    }
+
+    getRolePermissions(roleId: string): Observable<any> {
+        return this.http.get<any>(`${this.apiUrl}/acl/roles/${roleId}/permissions`);
+    }
+
+    setRolePermissions(roleId: string, permissionIds: string[]): Observable<any> {
+        return this.http.put<any>(`${this.apiUrl}/acl/roles/${roleId}/permissions`, { permissionIds });
+    }
+
+    // Role Management
+    getRoles(): Observable<RoleItem[]> {
+        return this.http.get<RoleItem[]>(`${this.apiUrl}/roles`);
+    }
+
+    createRole(data: { name: string; description?: string }): Observable<RoleItem> {
+        return this.http.post<RoleItem>(`${this.apiUrl}/roles`, data);
+    }
+
+    updateRole(id: string, data: { name: string; description?: string }): Observable<RoleItem> {
+        return this.http.put<RoleItem>(`${this.apiUrl}/roles/${id}`, data);
+    }
+
+    deleteRole(id: string): Observable<any> {
+        return this.http.delete<any>(`${this.apiUrl}/roles/${id}`);
+    }
+  getMemberExits(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/member-exits`);
+  }
+
+  calculateMemberExit(memberId: string): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/member-exits/calculate/${memberId}`);
+  }
+
+  requestMemberExit(data: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/member-exits/request`, data);
+  }
+
+  approveMemberExit(id: string, payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/member-exits/${id}/approve`, payload);
+  }
+
+  payoutSavingsMemberExit(id: string, payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/member-exits/${id}/payout-savings`, payload);
+  }
+
+  payoutSharesMemberExit(id: string, payload: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/member-exits/${id}/payout-shares`, payload);
+  }
+
+  reverseMemberExit(id: string): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/member-exits/${id}/reverse`, {});
+  }
+
+  deleteMemberExit(id: string): import('rxjs').Observable<any> {
+    return this.http.delete<any>(`${this.apiUrl}/member-exits/${id}`);
+  }
 }
+
+export interface RoleItem {
+    id: string;
+    name: string;
+    description: string;
+    system: boolean;
+    userCount: number;
+  }

@@ -74,6 +74,7 @@
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Actions</th>
                 <td mat-cell *matCellDef="let row" class="text-right pr-6">
+                  <button *ngIf="row.status === 'POSTED' || row.status === 'APPROVED'" mat-icon-button matTooltip="Print CRV" (click)="printSavingTransferVoucher(row)" class="!w-8 !h-8" style="color:#1e3a5f"><mat-icon style="font-size:18px">print</mat-icon></button>
                   <button mat-icon-button matTooltip="View" (click)="onView(row)" class="!w-8 !h-8" style="color:#059669">
                     <mat-icon style="font-size:18px">visibility</mat-icon>
                   </button>
@@ -151,7 +152,7 @@
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Actions</th>
                 <td mat-cell *matCellDef="let row" class="text-right pr-6">
-                  <button mat-icon-button matTooltip="Delete" (click)="deleteShareTransfer(row)" class="!w-8 !h-8" style="color:#ef4444">
+                  <button mat-icon-button matTooltip="Print CRV" (click)="printShareTransferVoucher(row)" class="!w-8 !h-8" style="color:#1e3a5f"><mat-icon style="font-size:18px">print</mat-icon></button><button mat-icon-button matTooltip="Delete" (click)="deleteShareTransfer(row)" class="!w-8 !h-8" style="color:#ef4444">
                     <mat-icon style="font-size:18px">delete_outline</mat-icon>
                   </button>
                 </td>

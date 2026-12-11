@@ -1,10 +1,10 @@
-<div class="flex flex-col h-screen flex-shrink-0" style="width:300px;background:var(--primary,#0f2744)">
+<div class="flex flex-col h-screen flex-shrink-0" style="display:flex;flex-direction:column;height:100vh;flex-shrink:0;width:300px;min-width:300px;max-width:300px;background:var(--primary,#0f2744)">
 
   <!-- Brand -->
   <div class="flex items-center gap-4 px-6 py-5" style="border-bottom:1px solid rgba(255,255,255,0.08)">
-    <div class="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden shrink-0" style="background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
+    <div class="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden shrink-0" style="width:80px;height:80px;min-width:80px;min-height:80px;border-radius:9999px;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
       <ng-container *ngIf="settingsService.settings()['logo_url']; else defaultLogo">
-        <img [src]="settingsService.settings()['logo_url']" class="w-full h-full object-contain p-2" alt="Logo" />
+        <img [src]="settingsService.settings()['logo_url']" class="w-full h-full object-contain p-2" style="width:100%;height:100%;object-fit:contain;padding:8px" alt="Logo" />
       </ng-container>
       <ng-template #defaultLogo>
         <mat-icon style="color:white;font-size:36px;width:36px;height:36px">account_balance</mat-icon>
@@ -48,6 +48,12 @@
            style="color:#94a3b8">
           <span class="w-1 h-1 rounded-full" style="background:#4a6fa1"></span>
           <span>Member Report</span>
+        </a>
+        <a routerLink="/members/exits" routerLinkActive="nav-active"
+           class="nav-item-sub flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer no-underline transition-all duration-200 text-base"
+           style="color:#94a3b8">
+          <span class="w-1 h-1 rounded-full" style="background:#4a6fa1"></span>
+          <span>Exit Requests</span>
         </a>
       </div>
     </div>
@@ -150,23 +156,39 @@
       </div>
     </div>
 
-    <a routerLink="/loans/requests" routerLinkActive="nav-active"
-       class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
-       style="color:#94a3b8">
-      <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
-        <mat-icon style="font-size:20px;width:20px;height:20px">request_quote</mat-icon>
+    
+    <div>
+      <a (click)="toggleLoan()" class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
+         style="color:#94a3b8">
+        <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
+          <mat-icon style="font-size:20px;width:20px;height:20px">account_balance_wallet</mat-icon>
+        </div>
+        <span class="text-base font-medium flex-1">Loans</span>
+        <mat-icon class="transition-transform duration-200" [style.transform]="loanOpen ? 'rotate(90deg)' : 'rotate(0deg)'"
+                  style="font-size:18px;width:18px;height:18px;color:#4a6fa1">chevron_right</mat-icon>
+      </a>
+      <div *ngIf="loanOpen" class="ml-4 mt-1 space-y-1 border-l" style="border-color:rgba(255,255,255,0.1)">
+        <a routerLink="/loans/requests" routerLinkActive="nav-active"
+           class="nav-item-sub flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer no-underline transition-all duration-200 text-base"
+           style="color:#94a3b8">
+          <span class="w-1 h-1 rounded-full" style="background:#4a6fa1"></span>
+          <span>Loan Requests</span>
+        </a>
+        <a routerLink="/loans" routerLinkActive="nav-active" [routerLinkActiveOptions]="{exact:true}"
+           class="nav-item-sub flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer no-underline transition-all duration-200 text-base"
+           style="color:#94a3b8">
+          <span class="w-1 h-1 rounded-full" style="background:#4a6fa1"></span>
+          <span>Active Loans</span>
+        </a>
+        <a routerLink="/loans/report" routerLinkActive="nav-active"
+           class="nav-item-sub flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer no-underline transition-all duration-200 text-base"
+           style="color:#94a3b8">
+          <span class="w-1 h-1 rounded-full" style="background:#4a6fa1"></span>
+          <span>Loan Report</span>
+        </a>
       </div>
-      <span class="text-base font-medium">Loan Requests</span>
-    </a>
+    </div>
 
-    <a routerLink="/loans" routerLinkActive="nav-active" [routerLinkActiveOptions]="{exact:true}"
-       class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
-       style="color:#94a3b8">
-      <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
-        <mat-icon style="font-size:20px;width:20px;height:20px">account_balance_wallet</mat-icon>
-      </div>
-      <span class="text-base font-medium">Loans</span>
-    </a>
 
     <a routerLink="/assets-expense" routerLinkActive="nav-active"
        class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
@@ -175,6 +197,15 @@
         <mat-icon style="font-size:20px;width:20px;height:20px">sell</mat-icon>
       </div>
       <span class="text-base font-medium">Assets &amp; Expenses</span>
+    </a>
+
+    <a routerLink="/dividends" routerLinkActive="nav-active"
+       class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
+       style="color:#94a3b8">
+      <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
+        <mat-icon style="font-size:20px;width:20px;height:20px">redeem</mat-icon>
+      </div>
+      <span class="text-base font-medium">Dividends</span>
     </a>
 
     <p class="text-sm font-semibold px-3 mt-6 mb-2" style="color:#4a6fa1;letter-spacing:.1em">REPORTS</p>
@@ -302,15 +333,51 @@
     </a>
 
     <ng-container *ngIf="user$ | async as user">
+      <ng-container *ngIf="isAuditor(user)">
+        <p class="text-sm font-semibold px-3 mt-6 mb-2" style="color:#4a6fa1;letter-spacing:.1em">AUDIT &amp; SUPERVISION</p>
+        <a routerLink="/auditor-dashboard" routerLinkActive="nav-active"
+           class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
+           style="color:#94a3b8">
+          <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
+            <mat-icon style="font-size:20px;width:20px;height:20px">verified_user</mat-icon>
+          </div>
+          <span class="font-medium text-[15px]">Auditor Dashboard</span>
+        </a>
+        <a routerLink="/maker-checker" routerLinkActive="nav-active"
+           class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
+           style="color:#94a3b8">
+          <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
+            <mat-icon style="font-size:20px;width:20px;height:20px">fact_check</mat-icon>
+          </div>
+          <span class="font-medium text-[15px]">Maker-Checker Report</span>
+        </a>
+        <a routerLink="/audit-logs" routerLinkActive="nav-active"
+           class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
+           style="color:#94a3b8">
+          <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
+            <mat-icon style="font-size:20px;width:20px;height:20px">history</mat-icon>
+          </div>
+          <span class="text-base font-medium">Activity Log Report</span>
+        </a>
+      </ng-container>
+
       <ng-container *ngIf="isAdmin(user)">
         <p class="text-sm font-semibold px-3 mt-6 mb-2" style="color:#4a6fa1;letter-spacing:.1em">ADMINISTRATION</p>
-        <a routerLink="/user-management" routerLinkActive="nav-active"
+        <a routerLink="/user-management" [queryParams]="{ tab: 'users' }" routerLinkActive="nav-active"
            class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
            style="color:#94a3b8">
           <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
             <mat-icon style="font-size:20px;width:20px;height:20px">admin_panel_settings</mat-icon>
           </div>
           <span class="text-base font-medium">User Management</span>
+        </a>
+        <a routerLink="/user-management" [queryParams]="{ tab: 'roles' }" routerLinkActive="nav-active"
+           class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"
+           style="color:#94a3b8">
+          <div class="nav-icon w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200">
+            <mat-icon style="font-size:20px;width:20px;height:20px">badge</mat-icon>
+          </div>
+          <span class="text-base font-medium">Role Management</span>
         </a>
         <a routerLink="/settings" routerLinkActive="nav-active"
            class="nav-item flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer no-underline transition-all duration-200"

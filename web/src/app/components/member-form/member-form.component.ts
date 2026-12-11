@@ -1,6 +1,7 @@
-import { Component, Inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, Inject, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
+import { ToastService } from '../../services/toast.service';
 import { Subject, forkJoin, of } from 'rxjs';
 import { takeUntil, catchError } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
@@ -56,6 +57,7 @@ import { MemberPickerComponent } from '../member-picker/member-picker.component'
   styleUrls: ['./member-form.component.css'],
 })
 export class MemberFormComponent implements OnInit, OnDestroy {
+  private toastService = inject(ToastService);
   isLoading = false;
   editMode = false;
   isNew = true;
@@ -424,7 +426,7 @@ export class MemberFormComponent implements OnInit, OnDestroy {
               this.dialogRef.close(true);
               const failed = results.filter(r => r === null).length;
               const msg = 'Member successfully ' + (this.editMode ? 'updated' : 'added');
-              window.alert(failed > 0 ? msg + ' (' + failed + ' group member(s) failed to save)' : msg);
+              this.toastService.showSuccess(failed > 0 ? msg + ' (' + failed + ' group member(s) failed to save)' : msg);
             },
             error: (err) => {
               onError(err);
@@ -433,12 +435,12 @@ export class MemberFormComponent implements OnInit, OnDestroy {
         } else {
           this.isLoading = false;
           this.dialogRef.close(true);
-          window.alert('Member successfully ' + (this.editMode ? 'updated' : 'added'));
+          this.toastService.showSuccess('Member successfully ' + (this.editMode ? 'updated' : 'added'));
         }
       } else {
         this.isLoading = false;
         this.dialogRef.close(true);
-        window.alert('Member successfully ' + (this.editMode ? 'updated' : 'added'));
+        this.toastService.showSuccess('Member successfully ' + (this.editMode ? 'updated' : 'added'));
       }
     };
 

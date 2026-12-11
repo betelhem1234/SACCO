@@ -162,7 +162,7 @@ export class AccountListComponent implements OnInit, OnDestroy, AfterViewInit {
 
   onDelete(account: Account) {
     if (!account.id) return;
-    if (confirm(`Delete account "${account.name}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteAccount({ id: account.id }));
     }
   }

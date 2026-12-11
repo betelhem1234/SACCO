@@ -54,9 +54,18 @@ public class Saving {
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     private SavingStatus status;
 
+    @Column(name = "requested_by")
+    private java.util.UUID requestedBy;
+
     @Column(name = "approved_by")
     private java.util.UUID approvedBy;
 
     @Column(name = "approved_at")
     private Long approvedAt;
+
+    @Column(name = "rejected_by")
+    private java.util.UUID rejectedBy;
+
+    @Column(name = "rejected_at")
+    private Long rejectedAt;
 }

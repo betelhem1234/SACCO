@@ -107,7 +107,7 @@ export class SavingTypeListComponent implements OnInit, AfterViewInit {
 
   onDelete(st: SavingType) {
     if (!st.id) return;
-    if (confirm(`Delete saving type "${st.name}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteSavingType({ id: st.id }));
     }
   }

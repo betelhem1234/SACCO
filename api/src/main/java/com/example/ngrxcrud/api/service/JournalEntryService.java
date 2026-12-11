@@ -19,6 +19,9 @@ public class JournalEntryService {
      * Call this before re-recording entries on update, or on delete.
      */
     @Transactional
+    public void deleteEntriesByFtp(String ftp) {
+        journalEntryRepository.deleteByFtp(ftp);
+    }
     public void deleteEntriesByTargetId(UUID targetId) {
         journalEntryRepository.deleteByTargetId(targetId);
     }

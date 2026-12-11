@@ -1,0 +1,83 @@
+<div class="p-6" style="min-width:640px;max-width:840px">
+  <div class="flex items-center justify-between mb-5">
+    <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+      <mat-icon class="text-emerald-600">redeem</mat-icon> Dividend Distribution
+    </h2>
+    <button mat-icon-button (click)="onClose()" aria-label="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <ng-container *ngIf="detail">
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
+      <div class="rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+        <p class="text-xs text-gray-500">Period</p>
+        <p class="text-sm font-semibold text-gray-800">{{ periodLabel() }}</p>
+      </div>
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+        <p class="text-xs text-emerald-600">Net Profit</p>
+        <p class="text-sm font-bold text-emerald-800">{{ fmt(detail.dividend.netProfitAmount) }}</p>
+      </div>
+      <div class="rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+        <p class="text-xs text-gray-500">Payout rate</p>
+        <p class="text-sm font-semibold text-gray-800">{{ payoutPercent() }}</p>
+      </div>
+      <div class="rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+        <p class="text-xs text-gray-500">Member distribution</p>
+        <p class="text-sm font-semibold text-gray-800">{{ fmt(detail.dividend.memberAmount) }}</p>
+      </div>
+      <div class="rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+        <p class="text-xs text-gray-500">Reservation</p>
+        <p class="text-sm font-semibold text-gray-800">{{ fmt(detail.dividend.reservationAmount) }}</p>
+      </div>
+      <div class="rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+        <p class="text-xs text-gray-500">Additional fund</p>
+        <p class="text-sm font-semibold text-gray-800">{{ fmt(detail.dividend.additionalAmount) }}</p>
+      </div>
+    </div>
+
+    <p class="text-sm font-semibold text-gray-700 mb-2">Member Entitlements ({{ detail.rows.length }})</p>
+    <div class="rounded-xl border border-gray-200 overflow-x-auto" style="max-height:360px;overflow-y:auto">
+      <table mat-table [dataSource]="detail.rows" class="w-full">
+        <ng-container matColumnDef="memberName">
+          <th mat-header-cell *matHeaderCellDef>Member</th>
+          <td mat-cell *matCellDef="let r" class="font-medium">{{ r.memberName || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="claimType">
+          <th mat-header-cell *matHeaderCellDef>Type</th>
+          <td mat-cell *matCellDef="let r">
+            <span class="inline-flex text-xs font-semibold px-2 py-0.5 rounded-full" [class]="claimColor(r.claimType)">
+              {{ claimLabel(r.claimType) }}
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="noOfDays">
+          <th mat-header-cell *matHeaderCellDef>Days</th>
+          <td mat-cell *matCellDef="let r">{{ r.noOfDays ?? '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="weighted">
+          <th mat-header-cell *matHeaderCellDef>Weighted Shares</th>
+          <td mat-cell *matCellDef="let r">{{ fmtW(r.weightedAverageShareAmount) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="unit">
+          <th mat-header-cell *matHeaderCellDef>Unit</th>
+          <td mat-cell *matCellDef="let r">{{ fmt(r.unit) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="amount">
+          <th mat-header-cell *matHeaderCellDef class="text-right pr-6">Dividend</th>
+          <td mat-cell *matCellDef="let r" class="text-right pr-6 font-semibold text-emerald-700">{{ fmt(r.dividendAmount) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns;"></tr>
+      </table>
+      <div *ngIf="detail.rows.length === 0" class="flex flex-col items-center justify-center py-10 text-center">
+        <mat-icon style="font-size:40px;color:#cbd5e1;width:40px;height:40px">redeem</mat-icon>
+        <p class="font-medium mt-2 text-sm" style="color:#64748b">No members hold shares in this period</p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end pt-4 border-t border-gray-100 mt-5">
+      <button mat-stroked-button (click)="onClose()" class="px-6 py-2 rounded-lg">Close</button>
+    </div>
+  </ng-container>
+</div>

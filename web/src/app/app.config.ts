@@ -6,6 +6,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
+import { HttpErrorInterceptor } from './interceptors/http-error.interceptor';
 import { LONG_DATE_FORMATS } from './utils/date-formats';
 import { provideStore } from '@ngrx/store';
 import { authReducer } from './state/auth/auth.reducer';
@@ -29,6 +30,10 @@ import { loanReducer } from './state/loan/loans.reducer';
 import { LoansEffects } from './state/loan/loans.effects';
 import { financeReducer } from './state/finance/finance.reducer';
 import { FinanceEffects } from './state/finance/finance.effects';
+import { dividendReducer } from './state/dividend/dividends.reducer';
+import { DividendsEffects } from './state/dividend/dividends.effects';
+import { notificationReducer } from './state/notifications/notifications.reducer';
+import { NotificationsEffects } from './state/notifications/notifications.effects';
 import { routes } from './app.routes';
 import { provideEffects } from '@ngrx/effects';
 import { AuthEffects } from './state/auth/auth.effects';
@@ -38,6 +43,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptorsFromDi()),
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: HttpErrorInterceptor, multi: true },
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideStore({
@@ -51,12 +57,15 @@ export const appConfig: ApplicationConfig = {
       sharePurchases: sharePurchaseReducer,
       lookups: lookupsReducer,
       loans: loanReducer,
-      finance: financeReducer
+      finance: financeReducer,
+      dividends: dividendReducer,
+      notifications: notificationReducer
     }),
     provideEffects([
       AuthEffects, MembersEffects, SavingsEffects, WithdrawalsEffects,
       TransfersEffects, ShareTransfersEffects, ShareSubscriptionsEffects,
-      SharePurchasesEffects, LookupsEffects, LoansEffects, FinanceEffects
+      SharePurchasesEffects, LookupsEffects, LoansEffects, FinanceEffects,
+      DividendsEffects, NotificationsEffects
     ]),
     provideAnimationsAsync(),
     provideNativeDateAdapter(LONG_DATE_FORMATS),

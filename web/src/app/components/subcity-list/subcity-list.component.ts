@@ -79,7 +79,7 @@ export class SubcityListComponent implements OnInit, AfterViewInit {
 
   onDelete(s: SubcityRow) {
     if (!s.id) return;
-    if (confirm(`Delete subcity "${s.name}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteSubcity({ id: s.id }));
     }
   }

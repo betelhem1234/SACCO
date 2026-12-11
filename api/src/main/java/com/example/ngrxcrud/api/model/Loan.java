@@ -28,6 +28,9 @@ public class Loan {
     @Column(name = "loan_type_id", nullable = false)
     private UUID loanTypeId;
 
+    @Column(name = "requested_amount")
+    private BigDecimal requestedAmount;
+
     @Column(name = "approved_amount", nullable = false)
     private BigDecimal approvedAmount;
 
@@ -42,6 +45,48 @@ public class Loan {
 
     @Column(name = "is_disbursed")
     private Boolean isDisbursed = false;
+
+    @Column(name = "service_fee")
+    private BigDecimal serviceFee;
+
+    @Column(name = "insurance_fee")
+    private BigDecimal insuranceFee;
+
+    @Column(name = "transfer_fee")
+    private BigDecimal transferFee;
+
+    @Column(name = "net_disbursed_amount")
+    private BigDecimal netDisbursedAmount;
+
+    @Column(name = "fee_deduction_mode")
+    private String feeDeductionMode;
+
+    @Column(name = "amortization_calendar")
+    private String amortizationCalendar;
+
+    @Column(name = "service_fee_source")
+    private String serviceFeeSource;
+
+    @Column(name = "service_fee_reference_no")
+    private String serviceFeeReferenceNo;
+
+    @Column(name = "insurance_fee_source")
+    private String insuranceFeeSource;
+
+    @Column(name = "insurance_fee_reference_no")
+    private String insuranceFeeReferenceNo;
+
+    @Column(name = "loan_category")
+    private String loanCategory = "NORMAL";
+
+    @Column(name = "commission_rate")
+    private BigDecimal commissionRate = BigDecimal.ZERO;
+
+    @Column(name = "short_term_amount")
+    private BigDecimal shortTermAmount = BigDecimal.ZERO;
+
+    @Column(name = "long_term_amount")
+    private BigDecimal longTermAmount = BigDecimal.ZERO;
 
     // APPROVED, ACTIVE, CLOSED
     @Column(nullable = false, length = 20)

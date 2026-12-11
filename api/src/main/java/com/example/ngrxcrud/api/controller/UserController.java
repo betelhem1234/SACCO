@@ -45,10 +45,18 @@ public class UserController {
         user.setUsername(request.get("username"));
         user.setPasswordHash(passwordEncoder.encode(request.get("password")));
 
-        com.example.ngrxcrud.api.model.Role role = roleRepository.findByName(
-                com.example.ngrxcrud.api.model.RoleType.valueOf(request.get("roleType")))
-                .orElseThrow(() -> new RuntimeException("Role not found"));
-        user.setRole(role);
+        String roleTypeStr = request.get("roleType");
+        com.example.ngrxcrud.api.model.Role role = null;
+        if (request.containsKey("roleId") && request.get("roleId") != null && !request.get("roleId").isBlank()) {
+            role = roleRepository.findById(UUID.fromString(request.get("roleId"))).orElse(null);
+        }
+        if (role == null && roleTypeStr != null && !roleTypeStr.isBlank()) {
+            role = roleRepository.findByNameIgnoreCase(roleTypeStr.trim())
+                    .orElseThrow(() -> new RuntimeException("Role not found: " + roleTypeStr));
+        }
+        if (role != null) {
+            user.setRole(role);
+        }
 
         return ResponseEntity.ok(userService.save(user));
     }
@@ -66,11 +74,15 @@ public class UserController {
         if (request.containsKey("password") && request.get("password") != null && !request.get("password").isEmpty()) {
             user.setPasswordHash(passwordEncoder.encode(request.get("password")));
         }
-        if (request.containsKey("roleType") && request.get("roleType") != null) {
-            com.example.ngrxcrud.api.model.Role role = roleRepository.findByName(
-                    com.example.ngrxcrud.api.model.RoleType.valueOf(request.get("roleType")))
-                    .orElseThrow(() -> new RuntimeException("Role not found"));
-            user.setRole(role);
+        if (request.containsKey("roleId") && request.get("roleId") != null && !request.get("roleId").isBlank()) {
+            com.example.ngrxcrud.api.model.Role r = roleRepository.findById(UUID.fromString(request.get("roleId")))
+                    .orElseThrow(() -> new RuntimeException("Role not found with ID: " + request.get("roleId")));
+            user.setRole(r);
+        } else if (request.containsKey("roleType") && request.get("roleType") != null && !request.get("roleType").isBlank()) {
+            String rType = request.get("roleType").trim();
+            com.example.ngrxcrud.api.model.Role r = roleRepository.findByNameIgnoreCase(rType)
+                    .orElseThrow(() -> new RuntimeException("Role not found: " + rType));
+            user.setRole(r);
         }
         if (request.containsKey("status") && request.get("status") != null) {
             user.setStatus(com.example.ngrxcrud.api.model.UserStatus.valueOf(request.get("status")));

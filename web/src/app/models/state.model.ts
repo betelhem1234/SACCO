@@ -9,6 +9,7 @@ import { ShareTransferState } from "../state/share-transfer/share-transfers.redu
 import { ShareSubscriptionState } from "../state/share-subscription/share-subscriptions.reducer";
 import { SharePurchaseState } from "../state/share-purchase/share-purchases.reducer";
 import { FinanceState } from "../state/finance/finance.reducer";
+import { DividendState } from "../state/dividend/dividends.reducer";
 
 export interface AppState {
   auth: AuthState;
@@ -22,4 +23,5 @@ export interface AppState {
   shareSubscriptions: ShareSubscriptionState;
   sharePurchases: SharePurchaseState;
   finance: FinanceState;
+  dividends: DividendState;
 }

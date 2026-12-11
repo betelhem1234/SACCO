@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
 import { map, mergeMap, catchError, tap, switchMap } from 'rxjs/operators';
@@ -16,6 +17,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class WithdrawalsEffects {
+    private toastService = inject(ToastService);
     private actions$ = inject(Actions);
     private apiService = inject(ApiService);
 
@@ -37,9 +39,8 @@ export class WithdrawalsEffects {
             mergeMap(action =>
                 this.apiService.addWithdrawal(action.withdrawal).pipe(
                     map((withdrawal: Withdrawal) => addWithdrawalSuccess({ withdrawal })),
-                    tap(() => window.alert('Withdrawal successfully recorded')),
+                    tap(() => this.toastService.showSuccess('Withdrawal successfully recorded')),
                     catchError(error => {
-                        window.alert('Failed to record withdrawal!');
                         return of(addWithdrawalFailure({ error }));
                     })
                 )
@@ -55,9 +56,8 @@ export class WithdrawalsEffects {
                 if (!id) return of(updateWithdrawalFailure({ error: new Error('Missing withdrawal id') }));
                 return this.apiService.updateWithdrawal(id, action.withdrawal).pipe(
                     map((withdrawal: Withdrawal) => updateWithdrawalSuccess({ withdrawal })),
-                    tap(() => window.alert('Withdrawal updated successfully')),
+                    tap(() => this.toastService.showSuccess('Withdrawal updated successfully')),
                     catchError(error => {
-                        window.alert('Failed to update withdrawal!');
                         return of(updateWithdrawalFailure({ error }));
                     })
                 );
@@ -71,9 +71,8 @@ export class WithdrawalsEffects {
             mergeMap(action =>
                 this.apiService.deleteWithdrawal(action.id).pipe(
                     map(() => deleteWithdrawalSuccess({ id: action.id })),
-                    tap(() => window.alert('Withdrawal deleted successfully')),
+                    tap(() => this.toastService.showSuccess('Withdrawal deleted successfully')),
                     catchError(error => {
-                        window.alert('Failed to delete withdrawal!');
                         return of(deleteWithdrawalFailure({ error }));
                     })
                 )
@@ -87,9 +86,8 @@ export class WithdrawalsEffects {
             mergeMap(action =>
                 this.apiService.approveWithdrawal(action.id, action.approvedBy).pipe(
                     map((withdrawal: Withdrawal) => approveWithdrawalSuccess({ withdrawal })),
-                    tap((result) => window.alert(result.withdrawal.status === 'APPROVED' ? 'Withdrawal approved and pending disbursement' : 'Withdrawal approved and posted to ledger')),
+                    tap((result) => this.toastService.showSuccess(result.withdrawal.status === 'APPROVED' ? 'Withdrawal approved and pending disbursement' : 'Withdrawal approved and posted to ledger')),
                     catchError(error => {
-                        window.alert('Failed to approve withdrawal!');
                         return of(approveWithdrawalFailure({ error }));
                     })
                 )
@@ -103,9 +101,8 @@ export class WithdrawalsEffects {
             mergeMap(action =>
                 this.apiService.rejectWithdrawal(action.id).pipe(
                     map((withdrawal: Withdrawal) => rejectWithdrawalSuccess({ withdrawal })),
-                    tap(() => window.alert('Withdrawal rejected')),
+                    tap(() => this.toastService.showSuccess('Withdrawal rejected')),
                     catchError(error => {
-                        window.alert('Failed to reject withdrawal!');
                         return of(rejectWithdrawalFailure({ error }));
                     })
                 )
@@ -122,9 +119,8 @@ export class WithdrawalsEffects {
                     referenceNo: action.referenceNo
                 }).pipe(
                     map((withdrawal: Withdrawal) => disburseWithdrawalSuccess({ withdrawal })),
-                    tap(() => window.alert('Withdrawal disbursed and posted to ledger')),
+                    tap(() => this.toastService.showSuccess('Withdrawal disbursed and posted to ledger')),
                     catchError(error => {
-                        window.alert('Failed to disburse withdrawal!');
                         return of(disburseWithdrawalFailure({ error }));
                     })
                 )

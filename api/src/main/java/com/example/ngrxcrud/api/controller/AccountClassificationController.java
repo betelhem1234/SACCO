@@ -5,6 +5,7 @@ import com.example.ngrxcrud.api.model.AccountClassification;
 import com.example.ngrxcrud.api.repository.AccountClassificationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -20,6 +21,7 @@ public class AccountClassificationController {
     private AccountClassificationRepository repository;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('ACCOUNT_READ') or hasAuthority('SAVING_READ')")
     public List<AccountClassification> list(
             @RequestParam(required = false) Integer accountType) {
         if (accountType != null) {
@@ -29,11 +31,13 @@ public class AccountClassificationController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('ACCOUNT_CREATE')")
     public AccountClassification add(@RequestBody AccountClassification lookup) {
         return repository.save(lookup);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ACCOUNT_UPDATE')")
     public AccountClassification update(@PathVariable UUID id, @RequestBody AccountClassification incoming) {
         AccountClassification existing = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account classification not found"));
@@ -44,6 +48,7 @@ public class AccountClassificationController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ACCOUNT_DELETE')")
     public void delete(@PathVariable UUID id) {
         repository.deleteById(id);
     }

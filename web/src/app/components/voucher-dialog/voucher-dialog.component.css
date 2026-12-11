@@ -1,0 +1,22 @@
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  :host {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: white;
+    z-index: 99999;
+  }
+
+  .print-container {
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

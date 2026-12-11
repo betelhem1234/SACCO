@@ -1,65 +1,519 @@
-    <div>
-      <div class="px-6 py-5 flex items-center gap-3" style="background:linear-gradient(135deg,#1e3a5f,#2d5282)">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(255,255,255,0.15)">
-          <span class="material-icons text-white" style="font-size:20px">request_quote</span>
-        </div>
-        <div>
-          <h2 class="text-white font-bold text-base m-0">Apply For Loan</h2>
-          <p class="text-xs m-0" style="color:#93c5fd">Fill in the loan application details</p>
-        </div>
+<div class="flex flex-col max-h-[90vh] overflow-hidden">
+  <!-- Header -->
+  <div class="px-6 py-4 flex items-center justify-between" style="background:linear-gradient(135deg,#1e3a5f,#2d5282)">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center shadow-inner" style="background:rgba(255,255,255,0.15)">
+        <mat-icon class="text-white" style="font-size:22px;width:22px;height:22px">{{ currentStep === 1 ? 'request_quote' : 'security' }}</mat-icon>
       </div>
+      <div>
+        <h2 class="text-white font-bold text-base m-0">Apply For Loan</h2>
+        <p class="text-xs m-0 text-blue-200">
+          {{ currentStep === 1 ? 'Step 1: Borrower & Loan Details' : 'Step 2: Warranty & Collateral Information' }}
+        </p>
+      </div>
+    </div>
 
-      <mat-dialog-content class="px-6 py-5">
-        <form [formGroup]="form" class="flex flex-col gap-3">
-          
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Member</mat-label>
+    <!-- Stepper Indicator -->
+    <div class="flex items-center gap-2 bg-slate-900/30 px-3 py-1.5 rounded-full border border-white/10 text-xs">
+      <div class="flex items-center gap-1.5 cursor-pointer" (click)="goToStep1()">
+        <span class="w-5 h-5 rounded-full flex items-center justify-center font-bold"
+              [ngClass]="currentStep === 1 ? 'bg-white text-blue-900' : 'bg-blue-400/40 text-white'">1</span>
+        <span class="text-white font-medium hidden sm:inline">Details</span>
+      </div>
+      <span class="text-white/40">/</span>
+      <div class="flex items-center gap-1.5 cursor-pointer" (click)="goToStep2()">
+        <span class="w-5 h-5 rounded-full flex items-center justify-center font-bold"
+              [ngClass]="currentStep === 2 ? 'bg-white text-blue-900' : 'bg-blue-400/40 text-white'">2</span>
+        <span class="text-white font-medium hidden sm:inline">Warranty</span>
+      </div>
+    </div>
+  </div>
+
+  <mat-dialog-content class="px-6 py-5 overflow-y-auto flex-1 max-h-[70vh]">
+    <form [formGroup]="form" class="flex flex-col gap-4">
+
+      <!-- ========================================================================= -->
+      <!-- STEP 1: LOAN & BORROWER DETAILS WITH LIVE RULE VALIDATION                 -->
+      <!-- ========================================================================= -->
+      <div *ngIf="currentStep === 1" class="flex flex-col gap-4">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Member Selection -->
+          <mat-form-field appearance="outline" class="w-full m-0">
+            <mat-label>Borrower Member</mat-label>
             <mat-select formControlName="memberId">
-              <mat-option *ngFor="let member of members$ | async" [value]="member.id">
-                {{ member.fullName }} ({{ member.idNumbe || member.memberid }})
+              <mat-option *ngFor="let member of members" [value]="member.id">
+                {{ member.fullName }} ({{ member.idNumbe || member.memberid || member.id?.slice(0,8) }})
               </mat-option>
             </mat-select>
-            <mat-icon matPrefix class="mr-2" style="color:#94a3b8">person</mat-icon>
+            <mat-icon matPrefix class="mr-2 text-slate-400">person</mat-icon>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="w-full">
+          <!-- Loan Type Selection -->
+          <mat-form-field appearance="outline" class="w-full m-0">
             <mat-label>Loan Type</mat-label>
             <mat-select formControlName="loanTypeId">
-              <mat-option *ngFor="let lt of loanTypes$ | async" [value]="lt.id">
-                {{ lt.name }}
+              <mat-option *ngFor="let lt of loanTypes" [value]="lt.id">
+                {{ lt.name }} ({{ lt.loanTerm || 'Standard' }})
               </mat-option>
             </mat-select>
-            <mat-icon matPrefix class="mr-2" style="color:#94a3b8">category</mat-icon>
+            <mat-icon matPrefix class="mr-2 text-slate-400">category</mat-icon>
           </mat-form-field>
+        </div>
 
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Requested Amount</mat-label>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Requested Amount -->
+          <mat-form-field appearance="outline" class="w-full m-0">
+            <mat-label>Requested Amount (ETB)</mat-label>
             <input matInput formControlName="requestedAmount" type="number" required />
-            <mat-icon matPrefix class="mr-2" style="color:#94a3b8">attach_money</mat-icon>
+            <mat-icon matPrefix class="mr-2 text-slate-400">attach_money</mat-icon>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Requested Months (Term)</mat-label>
+          <!-- Repayment Term Months -->
+          <mat-form-field appearance="outline" class="w-full m-0">
+            <mat-label>Repayment Term (Months)</mat-label>
             <input matInput formControlName="requestedMonths" type="number" required />
-            <mat-icon matPrefix class="mr-2" style="color:#94a3b8">calendar_month</mat-icon>
-            <mat-hint>Duration to repay the loan in months</mat-hint>
+            <mat-icon matPrefix class="mr-2 text-slate-400">calendar_month</mat-icon>
+            <mat-hint *ngIf="selectedLoanType?.maximumRepaymentMonths">Max allowed: {{ selectedLoanType?.maximumRepaymentMonths }} months</mat-hint>
           </mat-form-field>
+        </div>
 
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Purpose</mat-label>
-            <textarea matInput formControlName="purpose" rows="3"></textarea>
-            <mat-icon matPrefix class="mr-2" style="color:#94a3b8">description</mat-icon>
-          </mat-form-field>
+        <!-- Purpose -->
+        <mat-form-field appearance="outline" class="w-full m-0">
+          <mat-label>Purpose of Loan</mat-label>
+          <textarea matInput formControlName="purpose" rows="2" placeholder="e.g. Business expansion, agricultural inputs, vehicle purchase..."></textarea>
+          <mat-icon matPrefix class="mr-2 text-slate-400">description</mat-icon>
+        </mat-form-field>
 
-        </form>
-      </mat-dialog-content>
+        <!-- =================================================================== -->
+        <!-- LIVE LOAN ELIGIBILITY & VALIDATION PANEL                            -->
+        <!-- =================================================================== -->
+        <div *ngIf="selectedMember && selectedLoanType" class="p-4 rounded-2xl border flex flex-col gap-3 transition-all"
+             [ngClass]="isStep1Valid() ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/80 border-amber-200'">
+          
+          <div class="flex items-center justify-between border-b pb-2" [ngClass]="isStep1Valid() ? 'border-emerald-200' : 'border-amber-200'">
+            <div class="flex items-center gap-2">
+              <mat-icon [ngClass]="isStep1Valid() ? 'text-emerald-600' : 'text-amber-600'" style="font-size:20px;width:20px;height:20px">
+                {{ isStep1Valid() ? 'check_circle' : 'rule' }}
+              </mat-icon>
+              <span class="font-bold text-xs uppercase tracking-wider" [ngClass]="isStep1Valid() ? 'text-emerald-900' : 'text-amber-900'">
+                Loan Type Eligibility Check ({{ selectedLoanType.name }})
+              </span>
+            </div>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full"
+                  [ngClass]="isStep1Valid() ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-200 text-amber-900'">
+              {{ isStep1Valid() ? 'ELIGIBLE' : 'CRITERIA NOT MET' }}
+            </span>
+          </div>
 
-      <mat-dialog-actions align="end" class="px-6 py-4" style="border-top:1px solid #e2e8f0">
-        <button mat-button (click)="onCancel()" style="color:#64748b;font-weight:500">Cancel</button>
-        <button [disabled]="!form.valid" (click)="submit()"
-                class="px-5 py-2 rounded-xl text-sm font-semibold border-0 cursor-pointer ml-2 transition-all"
-                style="background:linear-gradient(135deg,#1e3a5f,#2d5282);color:white;box-shadow:0 4px 12px rgba(30,58,95,0.3)">
-          Submit Request
-        </button>
-      </mat-dialog-actions>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <!-- Member Savings Balance -->
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+              <span class="text-slate-500 block">Member Savings</span>
+              <span class="font-mono font-bold text-sm text-slate-800">{{ memberSavings | number:'1.2-2' }} ETB</span>
+            </div>
+
+            <!-- Required Savings % -->
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+              <span class="text-slate-500 block">Required Saving %</span>
+              <span class="font-mono font-bold text-sm" [ngClass]="savingsMet ? 'text-emerald-700' : 'text-red-600'">
+                {{ selectedLoanType.requiredSavingPercentage || 0 }}% ({{ requiredSavingsAmount | number:'1.2-2' }} ETB)
+              </span>
+            </div>
+
+            <!-- Member Shares -->
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+              <span class="text-slate-500 block">Member Shares</span>
+              <span class="font-mono font-bold text-sm text-slate-800">{{ memberShares | number:'1.2-2' }} ETB</span>
+            </div>
+
+            <!-- Max Loan Allowed by Savings -->
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+              <span class="text-slate-500 block">Max by Savings</span>
+              <span class="font-mono font-bold text-sm text-blue-700">{{ maxAllowedLoanBySavings | number:'1.2-2' }} ETB</span>
+            </div>
+          </div>
+
+          <!-- Rule Violation Alerts -->
+          <div *ngIf="!savingsMet" class="flex items-start gap-2 text-xs text-red-700 bg-red-100/80 p-2.5 rounded-xl border border-red-200">
+            <mat-icon style="font-size:18px;width:18px;height:18px;color:#dc2626">error</mat-icon>
+            <div>
+              <strong>Insufficient Savings Balance:</strong> The borrower's active savings of 
+              <span class="font-mono font-bold">{{ memberSavings | number:'1.2-2' }} ETB</span> is less than the required 
+              <span class="font-bold">{{ selectedLoanType.requiredSavingPercentage }}%</span> 
+              (<span class="font-mono font-bold">{{ requiredSavingsAmount | number:'1.2-2' }} ETB</span>) for this loan amount.
+            </div>
+          </div>
+
+          <div *ngIf="!sharesMet" class="flex items-start gap-2 text-xs text-red-700 bg-red-100/80 p-2.5 rounded-xl border border-red-200">
+            <mat-icon style="font-size:18px;width:18px;height:18px;color:#dc2626">error</mat-icon>
+            <div>
+              <strong>Insufficient Share Capital:</strong> Borrower has <span class="font-mono font-bold">{{ memberShares | number:'1.2-2' }} ETB</span> in shares. 
+              Requires <span class="font-bold">{{ selectedLoanType.requiredSharePercentage }}%</span> (<span class="font-mono font-bold">{{ requiredSharesAmount | number:'1.2-2' }} ETB</span>).
+            </div>
+          </div>
+
+          <div *ngIf="!maxAmountMet" class="flex items-start gap-2 text-xs text-red-700 bg-red-100/80 p-2.5 rounded-xl border border-red-200">
+            <mat-icon style="font-size:18px;width:18px;height:18px;color:#dc2626">error</mat-icon>
+            <div>
+              <strong>Exceeds Maximum Loan Limit:</strong> The maximum allowed loan for {{ selectedLoanType.name }} is 
+              <span class="font-mono font-bold">{{ selectedLoanType.requiredMaximumAmount | number }} ETB</span>.
+            </div>
+          </div>
+
+          <div *ngIf="!maxMonthsMet" class="flex items-start gap-2 text-xs text-red-700 bg-red-100/80 p-2.5 rounded-xl border border-red-200">
+            <mat-icon style="font-size:18px;width:18px;height:18px;color:#dc2626">error</mat-icon>
+            <div>
+              <strong>Exceeds Maximum Term:</strong> Maximum repayment term is 
+              <span class="font-bold">{{ selectedLoanType.maximumRepaymentMonths }} months</span>.
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- STEP 2: MULTI-WARRANTY & COLLATERAL INFORMATION                           -->
+      <!-- ========================================================================= -->
+      <div *ngIf="currentStep === 2" class="flex flex-col gap-4">
+        
+        <!-- Coverage Status & Instructions Banner -->
+        <div class="p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+             [ngClass]="getWarrantyRatio() >= 100 ? 'bg-emerald-50 border-emerald-200' : (getWarrantyRatio() > 0 ? 'bg-amber-50 border-amber-200' : 'bg-blue-50 border-blue-200')">
+          <div>
+            <div class="flex items-center gap-2">
+              <mat-icon [style.color]="getWarrantyRatio() >= 100 ? '#059669' : (getWarrantyRatio() > 0 ? '#d97706' : '#2563eb')" style="font-size:20px;width:20px;height:20px">
+                {{ getWarrantyRatio() >= 100 ? 'verified' : (getWarrantyRatio() > 0 ? 'hourglass_top' : 'add_moderator') }}
+              </mat-icon>
+              <span class="font-bold text-xs uppercase tracking-wider"
+                    [ngClass]="getWarrantyRatio() >= 100 ? 'text-emerald-900' : (getWarrantyRatio() > 0 ? 'text-amber-900' : 'text-blue-900')">
+                Warranty & Collateral Coverage ({{ addedWarranties.length }} attached)
+              </span>
+            </div>
+            <p class="text-xs m-0 text-slate-600 mt-1">
+              Add one or multiple warranties (e.g., multiple member savings pledges, guarantors, or property).
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <span class="text-[11px] text-slate-500 block">Total Collateral Value</span>
+              <span class="font-mono font-bold text-sm text-slate-900">{{ totalWarrantyValuation | number:'1.2-2' }} ETB</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl font-mono font-bold text-xs border"
+                 [ngClass]="getWarrantyRatio() >= 100 ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : (getWarrantyRatio() > 0 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-200 text-slate-700 border-slate-300')">
+              {{ getWarrantyRatio() }}% COVERED
+            </div>
+          </div>
+        </div>
+
+        <!-- Attached Warranties List -->
+        <div *ngIf="addedWarranties.length > 0" class="flex flex-col gap-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Attached Warranties ({{ addedWarranties.length }})</label>
+          <div class="grid grid-cols-1 gap-2">
+            <div *ngFor="let item of addedWarranties; let i = index" 
+                 class="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" [style.background]="getWarrantyBadgeColor(item.warrantyType) + '18'">
+                  <mat-icon [style.color]="getWarrantyBadgeColor(item.warrantyType)" style="font-size:18px;width:18px;height:18px">
+                    {{ getWarrantyBadgeIcon(item.warrantyType) }}
+                  </mat-icon>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-xs text-slate-800">{{ getWarrantyBadgeName(item.warrantyType) }}</span>
+                    <span *ngIf="item.pledgedMemberName" class="text-xs text-slate-500 font-medium">• {{ item.pledgedMemberName }}</span>
+                    <span *ngIf="item.guarantorName" class="text-xs text-slate-500 font-medium">• {{ item.guarantorName }} ({{ item.guarantorPhone }})</span>
+                    <span *ngIf="item.propertyTitleNo" class="text-xs text-slate-500 font-medium">• Deed #{{ item.propertyTitleNo }} ({{ item.propertyLocation }})</span>
+                    <span *ngIf="item.vehiclePlateNo" class="text-xs text-slate-500 font-medium">• Plate #{{ item.vehiclePlateNo }}</span>
+                    <span *ngIf="item.employerName" class="text-xs text-slate-500 font-medium">• {{ item.employerName }}</span>
+                  </div>
+                  <p *ngIf="item.warrantyDescription" class="text-[11px] text-slate-500 m-0">{{ item.warrantyDescription }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <span class="font-mono font-bold text-sm text-emerald-700">{{ item.warrantyAmount | number:'1.2-2' }} ETB</span>
+                <button mat-icon-button (click)="removeWarrantyItem(i)" class="text-red-500 hover:text-red-700" matTooltip="Remove this warranty">
+                  <mat-icon style="font-size:18px;width:18px;height:18px">delete_outline</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add New Warranty Item Box -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b pb-2 border-slate-200">
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <mat-icon style="font-size:18px;width:18px;height:18px;color:#2563eb">add_circle</mat-icon>
+              <span>Add Warranty / Collateral Item</span>
+            </span>
+            <span *ngIf="getRemainingLoanToCover() > 0" class="text-xs text-amber-700 font-medium">
+              Remaining to cover: <strong class="font-mono">{{ getRemainingLoanToCover() | number:'1.2-2' }} ETB</strong>
+            </span>
+          </div>
+
+          <!-- 1. Select Warranty Type -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Select Type</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div *ngFor="let wt of warrantyTypes"
+                   (click)="selectWarrantyType(wt.type)"
+                   class="p-2.5 rounded-xl border cursor-pointer transition-all flex items-center gap-2.5 select-none"
+                   [ngClass]="selectedWarrantyType === wt.type 
+                              ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-500/20 shadow-2xs' 
+                              : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-100/60'">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" [style.background]="wt.badgeColor + '20'">
+                  <mat-icon [style.color]="wt.badgeColor" style="font-size:16px;width:16px;height:16px">{{ wt.icon }}</mat-icon>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="font-bold text-[11px] m-0 text-slate-800 truncate">{{ wt.name }}</p>
+                </div>
+                <mat-icon *ngIf="selectedWarrantyType === wt.type" style="font-size:16px;width:16px;height:16px;color:#2563eb">check</mat-icon>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Item Sub-Form -->
+          <div *ngIf="selectedWarrantyType" [formGroup]="warrantyForm" class="flex flex-col gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
+            
+            <!-- 1. SAVINGS PLEDGE FIELDS (Supports pledging by borrower OR another SACCO member!) -->
+            <div *ngIf="selectedWarrantyType === 'SAVINGS_PLEDGE'" class="flex flex-col gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Pledging SACCO Member</mat-label>
+                  <mat-select formControlName="pledgedMemberId">
+                    <mat-option *ngFor="let m of members" [value]="m.id">
+                      {{ m.fullName }} (Savings: {{ getMemberSavingsBalance(m.id!) | number }} ETB) {{ m.id === form.get('memberId')?.value ? '[Borrower]' : '' }}
+                    </mat-option>
+                  </mat-select>
+                  <mat-icon matPrefix class="mr-2 text-slate-400">person</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Pledged Savings Amount (ETB)</mat-label>
+                  <input matInput formControlName="warrantyAmount" type="number" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">savings</mat-icon>
+                  <mat-hint *ngIf="warrantyForm.get('pledgedMemberId')?.value">
+                    Available: {{ getMemberSavingsBalance(warrantyForm.get('pledgedMemberId')?.value) | number }} ETB
+                  </mat-hint>
+                </mat-form-field>
+              </div>
+
+              <mat-form-field appearance="outline" class="w-full m-0">
+                <mat-label>Pledge Agreement Notes / Reference</mat-label>
+                <input matInput formControlName="warrantyDescription" placeholder="e.g. Member savings account pledge authorization" />
+              </mat-form-field>
+            </div>
+
+            <!-- 2. GUARANTOR FIELDS -->
+            <div *ngIf="selectedWarrantyType === 'GUARANTOR'" class="flex flex-col gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>SACCO Member Guarantor (Optional)</mat-label>
+                  <mat-select formControlName="guarantorMemberId">
+                    <mat-option [value]="''">-- External / Non-Member Guarantor --</mat-option>
+                    <mat-option *ngFor="let gm of guarantorMembers" [value]="gm.id">
+                      {{ gm.fullName }} ({{ gm.idNumbe || gm.memberid || gm.id?.slice(0,8) }})
+                    </mat-option>
+                  </mat-select>
+                  <mat-icon matPrefix class="mr-2 text-slate-400">group</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Guarantor Full Name</mat-label>
+                  <input matInput formControlName="guarantorName" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">person</mat-icon>
+                </mat-form-field>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Guarantor Phone</mat-label>
+                  <input matInput formControlName="guarantorPhone" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">phone</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Relationship</mat-label>
+                  <input matInput formControlName="relationship" placeholder="e.g. Sibling, Colleague" />
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Guarantee Amount (ETB)</mat-label>
+                  <input matInput formControlName="warrantyAmount" type="number" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">attach_money</mat-icon>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <!-- 3. PROPERTY COLLATERAL FIELDS -->
+            <div *ngIf="selectedWarrantyType === 'PROPERTY_COLLATERAL'" class="flex flex-col gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Property Category</mat-label>
+                  <mat-select formControlName="propertyCategory">
+                    <mat-option value="Residential">Residential Building</mat-option>
+                    <mat-option value="Commercial">Commercial Property</mat-option>
+                    <mat-option value="Land">Land / Bare Plot</mat-option>
+                    <mat-option value="Warehouse">Warehouse</mat-option>
+                    <mat-option value="Other">Other Property</mat-option>
+                  </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Title Deed / Certificate No</mat-label>
+                  <input matInput formControlName="propertyTitleNo" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">receipt_long</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Valuation Amount (ETB)</mat-label>
+                  <input matInput formControlName="warrantyAmount" type="number" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">attach_money</mat-icon>
+                </mat-form-field>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Location / Address</mat-label>
+                  <input matInput formControlName="propertyLocation" placeholder="City, Subcity, Woreda, House No" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">place</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Property Owner Name</mat-label>
+                  <input matInput formControlName="propertyOwnerName" placeholder="Owner as per deed" />
+                </mat-form-field>
+              </div>
+            </div>
+
+            <!-- 4. VEHICLE COLLATERAL FIELDS -->
+            <div *ngIf="selectedWarrantyType === 'VEHICLE_COLLATERAL'" class="flex flex-col gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Plate Number</mat-label>
+                  <input matInput formControlName="vehiclePlateNo" placeholder="e.g. AA 3-A12345" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">pin</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Make & Model</mat-label>
+                  <input matInput formControlName="vehicleModel" placeholder="e.g. Toyota Hilux 2021" />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">directions_car</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Chassis / VIN Number</mat-label>
+                  <input matInput formControlName="vehicleChassisNo" />
+                </mat-form-field>
+              </div>
+
+              <mat-form-field appearance="outline" class="w-full m-0">
+                <mat-label>Estimated Valuation Amount (ETB)</mat-label>
+                <input matInput formControlName="warrantyAmount" type="number" required />
+                <mat-icon matPrefix class="mr-2 text-slate-400">attach_money</mat-icon>
+              </mat-form-field>
+            </div>
+
+            <!-- 5. SALARY GUARANTEE FIELDS -->
+            <div *ngIf="selectedWarrantyType === 'SALARY_GUARANTEE'" class="flex flex-col gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Employer / Company</mat-label>
+                  <input matInput formControlName="employerName" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">business</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Employee ID / Position</mat-label>
+                  <input matInput formControlName="employeeId" />
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Monthly Net Salary (ETB)</mat-label>
+                  <input matInput formControlName="monthlySalary" type="number" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">attach_money</mat-icon>
+                </mat-form-field>
+              </div>
+
+              <mat-form-field appearance="outline" class="w-full m-0">
+                <mat-label>Guaranteed Amount (ETB)</mat-label>
+                <input matInput formControlName="warrantyAmount" type="number" required />
+                <mat-icon matPrefix class="mr-2 text-slate-400">attach_money</mat-icon>
+              </mat-form-field>
+            </div>
+
+            <!-- 6. OTHER COLLATERAL FIELDS -->
+            <div *ngIf="selectedWarrantyType === 'OTHER'" class="flex flex-col gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Valuation Amount (ETB)</mat-label>
+                  <input matInput formControlName="warrantyAmount" type="number" required />
+                  <mat-icon matPrefix class="mr-2 text-slate-400">attach_money</mat-icon>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full m-0">
+                  <mat-label>Description & Terms</mat-label>
+                  <input matInput formControlName="warrantyDescription" placeholder="Specific security instrument terms..." />
+                </mat-form-field>
+              </div>
+            </div>
+
+            <!-- Button to Add Warranty to List -->
+            <div class="flex justify-end pt-1">
+              <button mat-flat-button color="accent" 
+                      (click)="addWarrantyItem()"
+                      [disabled]="!isCurrentWarrantyItemValid()"
+                      class="!py-2 !px-5 font-bold flex items-center gap-1.5">
+                <mat-icon style="font-size:18px;width:18px;height:18px">add</mat-icon>
+                <span>Add This Warranty</span>
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </form>
+  </mat-dialog-content>
+
+  <!-- Modal Footer Actions -->
+  <mat-dialog-actions align="end" class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+    <div>
+      <button *ngIf="currentStep === 2" mat-button (click)="goToStep1()" class="font-semibold text-slate-600">
+        <mat-icon class="mr-1">arrow_back</mat-icon> Back to Details
+      </button>
     </div>
+
+    <div class="flex items-center gap-2">
+      <button mat-button (click)="onCancel()" style="color:#64748b;font-weight:500">Cancel</button>
+
+      <!-- Next to Step 2 -->
+      <button *ngIf="currentStep === 1"
+              (click)="goToStep2()"
+              [disabled]="!isStep1Valid()"
+              class="px-5 py-2 rounded-xl text-sm font-semibold border-0 cursor-pointer transition-all flex items-center gap-1.5"
+              [ngClass]="isStep1Valid() ? 'bg-blue-600 text-white shadow-md hover:bg-blue-700' : 'bg-slate-300 text-slate-500 cursor-not-allowed'">
+        <span>Continue to Warranty</span>
+        <mat-icon style="font-size:18px;width:18px;height:18px">arrow_forward</mat-icon>
+      </button>
+
+      <!-- Final Submit -->
+      <button *ngIf="currentStep === 2"
+              (click)="submit()"
+              [disabled]="!isStep1Valid() || !isStep2Valid()"
+              class="px-6 py-2 rounded-xl text-sm font-semibold border-0 cursor-pointer transition-all flex items-center gap-1.5"
+              [ngClass]="(isStep1Valid() && isStep2Valid()) ? 'bg-emerald-600 text-white shadow-md hover:bg-emerald-700' : 'bg-slate-300 text-slate-500 cursor-not-allowed'">
+        <mat-icon style="font-size:18px;width:18px;height:18px">check</mat-icon>
+        <span>Submit Loan Application ({{ addedWarranties.length }} Warranties)</span>
+      </button>
+    </div>
+  </mat-dialog-actions>
+</div>
+
+

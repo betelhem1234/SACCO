@@ -39,6 +39,10 @@ public class SavingService {
     private SavingTypeService savingTypeService;
     @Autowired
     private MemberSavingPeriodService memberSavingPeriodService;
+    @Autowired
+    private NotificationService notificationService;
+    @Autowired(required = false)
+    private AuditService auditService;
 
     /**
      * Reads the global "requires approval" setting. When enabled, new savings
@@ -57,7 +61,18 @@ public class SavingService {
      */
     @Transactional
     public Saving createSaving(Saving saving) {
+        return createSaving(saving, null);
+    }
+
+    /**
+     * Creates a saving, recording who requested it. If approval is enabled the
+     * saving starts PENDING and every user with SAVING_APPROVE is notified;
+     * otherwise it is posted immediately.
+     */
+    @Transactional
+    public Saving createSaving(Saving saving, UUID requestedBy) {
         double overflow = validateMinimumAmount(saving);
+        saving.setRequestedBy(requestedBy);
         saving.setStatus(requiresApproval() ? SavingStatus.PENDING : SavingStatus.POSTED);
         if (saving.getCreatedAt() == null) {
             saving.setCreatedAt(System.currentTimeMillis());
@@ -67,7 +82,18 @@ public class SavingService {
             postToLedger(saved);
             reconcileTracker(saved, overflow);
             sweepOverflowToVoluntary(saved, overflow);
+        } else {
+            notificationService.notifyApprovers("SAVING_APPROVE", "SAVING_PENDING",
+                    "Saving pending approval",
+                    "A saving of " + saved.getSavingAmount() + " was requested and needs your approval.",
+                    "SAVING", saved.getId());
         }
+
+        if (auditService != null) {
+            auditService.log("ADD", "SAVING", "Saving", saved.getId().toString(),
+                    "Added saving deposit of " + saved.getSavingAmount() + " ETB", null, saved);
+        }
+
         return saved;
     }
 
@@ -92,7 +118,16 @@ public class SavingService {
         postToLedger(saved);
         reconcileTracker(saved, overflow);
         sweepOverflowToVoluntary(saved, overflow);
+        notificationService.notifyUser(saved.getRequestedBy(), "SAVING_APPROVED",
+                "Saving approved",
+                "The saving of " + saved.getSavingAmount() + " requested by you was approved.",
+                "SAVING", saved.getId());
         return saved;
+    }
+
+    @Transactional
+    public Saving rejectSaving(UUID id) {
+        return rejectSaving(id, null);
     }
 
     /**
@@ -100,7 +135,7 @@ public class SavingService {
      * PENDING → REJECTED
      */
     @Transactional
-    public Saving rejectSaving(UUID id) {
+    public Saving rejectSaving(UUID id, UUID rejectedBy) {
         Saving saving = getSaving(id);
         SavingStatus status = SavingStatus.resolve(saving.getStatus());
         if (!status.canReject()) {
@@ -108,7 +143,14 @@ public class SavingService {
                     "Only PENDING savings can be rejected");
         }
         saving.setStatus(SavingStatus.REJECTED);
-        return savingRepository.save(saving);
+        saving.setRejectedBy(rejectedBy);
+        saving.setRejectedAt(System.currentTimeMillis());
+        Saving saved = savingRepository.save(saving);
+        notificationService.notifyUser(saved.getRequestedBy(), "SAVING_REJECTED",
+                "Saving rejected",
+                "The saving of " + saved.getSavingAmount() + " requested by you was rejected.",
+                "SAVING", saved.getId());
+        return saved;
     }
 
     /**
@@ -141,8 +183,28 @@ public class SavingService {
                     saving.getSavingDate() != null ? saving.getSavingDate() : System.currentTimeMillis());
         }
 
+        Map<String, Object> oldVal = new LinkedHashMap<>();
+        oldVal.put("status", "POSTED");
+        oldVal.put("savingAmount", saving.getSavingAmount());
+        oldVal.put("memberId", saving.getMemberId());
+        oldVal.put("savingType", saving.getSavingType());
+
         saving.setStatus(SavingStatus.PENDING);
-        return savingRepository.save(saving);
+        Saving saved = savingRepository.save(saving);
+
+        Map<String, Object> newVal = new LinkedHashMap<>();
+        newVal.put("status", "PENDING");
+        newVal.put("savingAmount", saved.getSavingAmount());
+        newVal.put("action", "REVERSED_TO_PENDING");
+
+        if (auditService != null) {
+            String typeName = type != null ? type.getName() : "Saving";
+            auditService.log("REVERSE", "SAVING", "Saving", saved.getId().toString(),
+                    "Reversed " + typeName + " deposit back to PENDING (Amount: " + saved.getSavingAmount() + " ETB)",
+                    oldVal, newVal);
+        }
+
+        return saved;
     }
 
     /**
@@ -157,6 +219,8 @@ public class SavingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Posted savings cannot be edited");
         }
+        String oldSnapshot = auditService != null ? auditService.toJson(existing) : null;
+
         validateMinimumAmount(incoming);
         existing.setMemberId(incoming.getMemberId());
         existing.setSavingAmount(incoming.getSavingAmount());
@@ -168,7 +232,13 @@ public class SavingService {
         if (incoming.getStatus() != null) {
             existing.setStatus(incoming.getStatus());
         }
-        return savingRepository.save(existing);
+        Saving updated = savingRepository.save(existing);
+        if (auditService != null) {
+            auditService.log("EDIT", "SAVING", "Saving", id.toString(),
+                    "Updated saving deposit #" + id + " (Amount: " + updated.getSavingAmount() + " ETB)",
+                    oldSnapshot, updated);
+        }
+        return updated;
     }
 
     /**
@@ -185,6 +255,12 @@ public class SavingService {
         }
         journalEntryService.deleteEntriesByTargetId(id);
         savingRepository.deleteById(id);
+
+        if (auditService != null) {
+            auditService.log("DELETE", "SAVING", "Saving", id.toString(),
+                    "Deleted saving deposit #" + id + " of " + saving.getSavingAmount() + " ETB",
+                    saving, null);
+        }
     }
 
     /**

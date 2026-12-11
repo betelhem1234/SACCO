@@ -7,6 +7,7 @@ import com.example.ngrxcrud.api.repository.AccountRepository;
 import com.example.ngrxcrud.api.repository.SavingRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,6 +26,7 @@ public class AccountController {
     private SavingRepository savingRepository;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('ACCOUNT_READ') or hasAuthority('SAVING_READ') or hasAuthority('LOAN_READ')")
     public List<Account> list(
             @RequestParam(required = false) Integer accountType,
             @RequestParam(required = false) Integer accountCategory) {
@@ -47,11 +49,13 @@ public class AccountController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('ACCOUNT_CREATE')")
     public Account add(@RequestBody Account account) {
         return accountRepository.save(account);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ACCOUNT_UPDATE')")
     public Account update(@PathVariable UUID id, @RequestBody Account incoming) {
         Account existing = accountRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
@@ -68,6 +72,7 @@ public class AccountController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ACCOUNT_DELETE')")
     public void delete(@PathVariable UUID id) {
         if (savingRepository.existsByAccountId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,

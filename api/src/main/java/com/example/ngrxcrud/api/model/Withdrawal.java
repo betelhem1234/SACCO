@@ -49,11 +49,20 @@ public class Withdrawal {
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     private WithdrawalStatus status;
 
+    @Column(name = "requested_by")
+    private java.util.UUID requestedBy;
+
     @Column(name = "approved_by")
     private java.util.UUID approvedBy;
 
     @Column(name = "approved_at")
     private Long approvedAt;
+
+    @Column(name = "rejected_by")
+    private java.util.UUID rejectedBy;
+
+    @Column(name = "rejected_at")
+    private Long rejectedAt;
 
     // PENDING, APPROVED, POSTED, DISBURSED, REJECTED - see WithdrawalStatus state machine
     @Column(name = "disbursed_by")
@@ -64,4 +73,23 @@ public class Withdrawal {
 
     @Column(name = "disbursed_reference")
     private String disbursedReference;
+
+    @Column(name = "service_fee")
+    private Double serviceFee;
+
+    public java.util.UUID getSavingType() {
+        return this.savingTypeId;
+    }
+
+    public void setSavingType(java.util.UUID savingType) {
+        this.savingTypeId = savingType;
+    }
+
+    public java.util.UUID getAccountId() {
+        return this.bankId;
+    }
+
+    public void setAccountId(java.util.UUID accountId) {
+        this.bankId = accountId;
+    }
 }

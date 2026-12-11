@@ -3,6 +3,7 @@ package com.example.ngrxcrud.api.controller;
 import com.example.ngrxcrud.api.dto.FinanceReport;
 import com.example.ngrxcrud.api.service.FinanceService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +21,7 @@ public class FinanceController {
     private FinanceService financeService;
 
     @GetMapping("/summary")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ') or hasAuthority('SAVING_READ')")
     public FinanceReport.SummaryReport summary(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -27,6 +29,7 @@ public class FinanceController {
     }
 
     @GetMapping("/trial-balance")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.TrialBalanceReport trialBalance(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -34,6 +37,7 @@ public class FinanceController {
     }
 
     @GetMapping("/income-statement")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.IncomeStatementReport incomeStatement(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -41,6 +45,7 @@ public class FinanceController {
     }
 
     @GetMapping("/balance-sheet")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.BalanceSheetReport balanceSheet(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -48,6 +53,7 @@ public class FinanceController {
     }
 
     @GetMapping("/cash-flow")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.CashFlowReport cashFlow(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -55,6 +61,7 @@ public class FinanceController {
     }
 
     @GetMapping("/cash-flow-statement")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.CashFlowStatementReport cashFlowStatement(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -62,6 +69,7 @@ public class FinanceController {
     }
 
     @GetMapping("/general-ledger")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.GeneralLedgerReport generalLedger(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to,
@@ -70,6 +78,7 @@ public class FinanceController {
     }
 
     @GetMapping("/retained-earnings")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.RetainedEarningsReport retainedEarnings(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -77,6 +86,7 @@ public class FinanceController {
     }
 
     @GetMapping("/statement-of-changes-in-equity")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.StatementOfChangesInEquityReport statementOfChangesInEquity(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -84,16 +94,19 @@ public class FinanceController {
     }
 
     @GetMapping("/monthly-report")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.MonthlyFinanceReport monthlyReport(@RequestParam int year) {
         return financeService.monthlyFinanceReport(year);
     }
 
     @GetMapping("/weekly-report")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.WeeklyFinanceReport weeklyReport(@RequestParam int year) {
         return financeService.weeklyFinanceReport(year);
     }
 
     @GetMapping("/period-detail")
+    @PreAuthorize("hasAuthority('ACCOUNT_READ')")
     public FinanceReport.ReportDetail periodDetail(
             @RequestParam long from,
             @RequestParam long to,
@@ -103,6 +116,7 @@ public class FinanceController {
     }
 
     @GetMapping("/savings-report")
+    @PreAuthorize("hasAuthority('SAVING_READ') or hasAuthority('ACCOUNT_READ')")
     public FinanceReport.SavingsReport savingsReport(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -110,11 +124,13 @@ public class FinanceController {
     }
 
     @GetMapping("/mandatory-tracker-report")
+    @PreAuthorize("hasAuthority('SAVING_READ') or hasAuthority('ACCOUNT_READ')")
     public FinanceReport.MandatoryTrackerReport mandatoryTrackerReport(@RequestParam int year) {
         return financeService.mandatoryTrackerReport(year);
     }
 
     @GetMapping("/share-purchase-report")
+    @PreAuthorize("hasAuthority('SHARE_READ') or hasAuthority('ACCOUNT_READ')")
     public FinanceReport.SharePurchaseReport sharePurchaseReport(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -122,6 +138,7 @@ public class FinanceController {
     }
 
     @GetMapping("/withdrawal-report")
+    @PreAuthorize("hasAuthority('WITHDRAWAL_READ') or hasAuthority('ACCOUNT_READ')")
     public FinanceReport.WithdrawalReport withdrawalReport(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {
@@ -129,6 +146,7 @@ public class FinanceController {
     }
 
     @GetMapping("/transfer-report")
+    @PreAuthorize("hasAuthority('TRANSFER_READ') or hasAuthority('ACCOUNT_READ')")
     public FinanceReport.TransferReport transferReport(
             @RequestParam(required = false) Long from,
             @RequestParam(required = false) Long to) {

@@ -5,12 +5,82 @@
   </div>
 
   <mat-tab-group (selectedTabChange)="onTabChange($event)">
+    <mat-tab label="Member Exit Settings">
+      <ng-template matTabContent>
+        <form [formGroup]="exitForm" (ngSubmit)="saveExit()" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mt-4 space-y-6">
+          <div class="flex items-center justify-between gap-6">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">Require Termination Fee</label>
+              <p class="text-xs text-gray-500 m-0">Charge a fee when a member leaves the SACCO.</p>
+            </div>
+            <mat-slide-toggle formControlName="TERMINATION_FEE_ENABLED" color="primary"></mat-slide-toggle>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <div class="grid grid-cols-2 gap-6" [class.opacity-50]="!exitForm.get('TERMINATION_FEE_ENABLED')?.value" [class.pointer-events-none]="!exitForm.get('TERMINATION_FEE_ENABLED')?.value">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Fee Type</label>
+              <select formControlName="TERMINATION_FEE_TYPE" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                <option value="FLAT">Flat Amount</option>
+                <option value="PERCENTAGE">Percentage (%)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Fee Value</label>
+              <input formControlName="TERMINATION_FEE_VALUE" type="number" step="0.01" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="e.g. 500 or 5">
+            </div>
+            <div class="form-group col-span-2">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Income Account for Termination Fee</label>
+              <select formControlName="TERMINATION_FEE_INCOME_ACCOUNT" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                <option value="">-- Select Income Account --</option>
+                <option *ngFor="let acc of revenueAccounts" [value]="acc.id">{{ acc.name }} ({{ acc.accountNumber }})</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-4 flex justify-end">
+            <button type="submit" [disabled]="exitForm.invalid || !exitForm.dirty"
+                    class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
+              Save Settings
+            </button>
+          </div>
+        </form>
+      </ng-template>
+    </mat-tab>
+
+
     <mat-tab label="General Settings">
       <ng-template matTabContent>
         <form [formGroup]="generalForm" (ngSubmit)="saveGeneral()" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mt-4 space-y-6">
           <div class="form-group">
             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Company Name</label>
             <input formControlName="company_name" type="text" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="My SACCO">
+          </div>
+          
+          <div class="form-group col-span-2 md:col-span-1">
+            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Company Address</label>
+            <input formControlName="company_address" type="text" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="123 Main St, City">
+          </div>
+
+          <div class="form-group col-span-2 md:col-span-1">
+            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Phone Number 1</label>
+            <input formControlName="company_phone_1" type="text" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="+123456789">
+          </div>
+
+          <div class="form-group col-span-2 md:col-span-1">
+            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Phone Number 2 (Optional)</label>
+            <input formControlName="company_phone_2" type="text" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="+123456789">
+          </div>
+
+          <div class="form-group col-span-2 md:col-span-1">
+            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Company Email</label>
+            <input formControlName="company_email" type="email" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="info@sacco.com">
+          </div>
+
+          <div class="form-group col-span-2 md:col-span-1">
+            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Company Website</label>
+            <input formControlName="company_website" type="text" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="www.sacco.com">
           </div>
 
           <div class="form-group">
@@ -368,6 +438,403 @@
           <div class="pt-4 border-t border-gray-100">
             <button type="submit" mat-raised-button color="primary" class="px-8 py-2.5 rounded-lg font-semibold text-white transition" style="background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
               Save Assets &amp; Expenses Settings
+            </button>
+          </div>
+        </form>
+      </ng-template>
+    </mat-tab>
+  <mat-tab label="Dividend Settings">
+      <ng-template matTabContent>
+        <form [formGroup]="dividendForm" (ngSubmit)="saveDividend()" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mt-4 space-y-6">
+          <div class="rounded-xl p-4 border flex items-start gap-3" style="background:#f0f9ff;border-color:#bae6fd;color:#0c4a6e">
+            <mat-icon style="font-size:18px;width:18px;height:18px;margin-top:2px">redeem</mat-icon>
+            <div>
+              <p class="font-semibold text-sm">Dividend distribution</p>
+              <p class="text-xs mt-1">Net profit for a period is split into member distribution, reservation and additional fund.
+                Members receive a payout share based on their day-weighted share holdings. Percentages must total exactly 100%.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Member Distribution (%) <span class="text-red-500">*</span></label>
+              <input formControlName="dividend_member_percentage" type="number" step="0.01" min="0" max="100" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="60">
+              <p class="text-xs text-gray-400 mt-1">Paid out to members based on share holdings</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Reservation (%) <span class="text-red-500">*</span></label>
+              <input formControlName="dividend_reservation_percentage" type="number" step="0.01" min="0" max="100" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="25">
+              <p class="text-xs text-gray-400 mt-1">Set aside into the statutory reserve</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Additional Fund (%) <span class="text-red-500">*</span></label>
+              <input formControlName="dividend_additional_percentage" type="number" step="0.01" min="0" max="100" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="15">
+              <p class="text-xs text-gray-400 mt-1">Retained for additional fund / capital</p>
+            </div>
+          </div>
+          <p class="text-xs font-medium px-4 py-2 rounded-lg inline-block" [ngStyle]="{'background': dividendPctSum === 100 ? '#f0fdf4' : '#fef2f2', 'color': dividendPctSum === 100 ? '#166534' : '#991b1b'}">
+            Total: {{ dividendPctSum }}% {{ dividendPctSum === 100 ? '' : '(must equal 100%)' }}
+          </p>
+
+          <mat-divider class="my-4"></mat-divider>
+          <p class="text-sm font-semibold text-gray-700 mb-3">Journal Entry Accounts</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Dividend Payable (Member) Account <span class="text-red-500">*</span></label>
+              <mat-select formControlName="dividend_member_account_id" class="w-full">
+                <mat-option value="">Select account</mat-option>
+                <mat-option *ngFor="let a of liabilityAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Credited with the member distribution on publish (liability)</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Dividend Reservation Account <span class="text-red-500">*</span></label>
+              <mat-select formControlName="dividend_reservation_account_id" class="w-full">
+                <mat-option value="">Select account</mat-option>
+                <mat-option *ngFor="let a of equityAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Credited with the reservation amount on publish (equity)</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Additional Fund Account <span class="text-red-500">*</span></label>
+              <mat-select formControlName="dividend_additional_account_id" class="w-full">
+                <mat-option value="">Select account</mat-option>
+                <mat-option *ngFor="let a of equityAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Credited with the additional fund amount on publish (equity)</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Retained Earnings Allocation Account <span class="text-red-500">*</span></label>
+              <mat-select formControlName="dividend_allocation_account_id" class="w-full">
+                <mat-option value="">Select account</mat-option>
+                <mat-option *ngFor="let a of equityAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Debited with the total net profit on publish (equity)</p>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-gray-100">
+            <button type="submit" mat-raised-button color="primary" class="px-8 py-2.5 rounded-lg font-semibold text-white transition" style="background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
+              Save Dividend Settings
+            </button>
+          </div>
+        </form>
+      </ng-template>
+    </mat-tab>
+
+    <mat-tab label="Loan Settings">
+      <ng-template matTabContent>
+        <form [formGroup]="loanForm" (ngSubmit)="saveLoan()" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mt-4 space-y-6">
+          <div class="rounded-xl p-4 border flex items-start gap-3" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534">
+            <mat-icon style="font-size:18px;width:18px;height:18px;margin-top:2px">account_balance</mat-icon>
+            <div>
+              <p class="font-semibold text-sm">Loan Pipeline &amp; Fee Policy</p>
+              <p class="text-xs mt-1">Configure multi-stage verification steps (document validation, auditor check), automated fee deductions, and financial ledger accounts.</p>
+            </div>
+          </div>
+
+          <p class="text-sm font-semibold text-gray-700">Multi-Stage Workflow Pipeline</p>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-6">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Require Document Verification Stage</label>
+                <p class="text-xs text-gray-400">
+                  When enabled, loan applications start in <strong>PENDING</strong> and must be reviewed &amp; verified by a loan officer (<strong>DOC_VERIFIED</strong>) before advancing to audit or committee approval.
+                </p>
+              </div>
+              <mat-slide-toggle formControlName="loan_require_doc_verification" color="primary"></mat-slide-toggle>
+            </div>
+
+            <div class="flex items-center justify-between gap-6 pt-4 border-t border-gray-100">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Require Auditor Checkup Stage</label>
+                <p class="text-xs text-gray-400">
+                  When enabled, verified applications must undergo auditor compliance check (<strong>AUDITED</strong>) before final committee approval.
+                </p>
+              </div>
+              <mat-slide-toggle formControlName="loan_require_auditor_review" color="primary"></mat-slide-toggle>
+            </div>
+          </div>
+
+          <mat-divider class="my-4"></mat-divider>
+          <p class="text-sm font-semibold text-gray-700">Fee Configuration &amp; Deductions</p>
+
+          <!-- Service Fee -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Service Fee Type</label>
+              <mat-select formControlName="loan_service_fee_type" class="w-full">
+                <mat-option value="PERCENTAGE">Percentage (%)</mat-option>
+                <mat-option value="FLAT">Flat Fixed Amount (ETB)</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Calculation method for loan administration service fee</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Service Fee Rate / Amount</label>
+              <input formControlName="loan_service_fee_rate" type="number" step="0.01" min="0" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="1.00">
+              <p class="text-xs text-gray-400 mt-1">Fee rate (% or ETB)</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Service Fee Revenue Account</label>
+              <mat-select formControlName="loan_service_fee_account_id" class="w-full">
+                <mat-option value="">— Select Revenue Account —</mat-option>
+                <mat-option *ngFor="let a of revenueAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Credited upon loan fee recognition (revenue)</p>
+            </div>
+          </div>
+
+          <!-- Insurance Fee -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Insurance Fee Type</label>
+              <mat-select formControlName="loan_insurance_fee_type" class="w-full">
+                <mat-option value="PERCENTAGE">Percentage (%)</mat-option>
+                <mat-option value="FLAT">Flat Fixed Amount (ETB)</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Calculation method for loan insurance coverage</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Insurance Fee Rate / Amount</label>
+              <input formControlName="loan_insurance_fee_rate" type="number" step="0.01" min="0" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="0.50">
+              <p class="text-xs text-gray-400 mt-1">Insurance rate (% or ETB)</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Insurance Fund Account</label>
+              <mat-select formControlName="loan_insurance_fee_account_id" class="w-full">
+                <mat-option value="">— Select Liability / Fund Account —</mat-option>
+                <mat-option *ngFor="let a of liabilityAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Credited for insurance reserve fund (liability)</p>
+            </div>
+          </div>
+
+          <!-- Transfer Fee -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Transfer Fee Type</label>
+              <mat-select formControlName="loan_transfer_fee_type" class="w-full">
+                <mat-option value="PERCENTAGE">Percentage (%)</mat-option>
+                <mat-option value="FLAT">Flat Fixed Amount (ETB)</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Calculation method for loan transfer/disbursement charge</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Transfer Fee Rate / Amount</label>
+              <input formControlName="loan_transfer_fee_rate" type="number" step="0.01" min="0" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="0.00">
+              <p class="text-xs text-gray-400 mt-1">Transfer fee rate (% or ETB)</p>
+            </div>
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Transfer Fee Revenue Account</label>
+              <mat-select formControlName="loan_transfer_fee_account_id" class="w-full">
+                <mat-option value="">— Select Revenue Account —</mat-option>
+                <mat-option *ngFor="let a of revenueAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Credited for loan transfer fee revenue</p>
+            </div>
+          </div>
+
+          <mat-divider class="my-4"></mat-divider>
+          <p class="text-sm font-semibold text-gray-700">Accounting &amp; Settlement Modes</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Fee Payment Stage</label>
+              <mat-select formControlName="loan_fee_deduction_mode" class="w-full">
+                <mat-option value="ON_DISBURSEMENT">On Disbursement</mat-option>
+                <mat-option value="ON_APPROVAL">On Approval</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Whether loan service, insurance, and transfer fees are collected at approval or during disbursement</p>
+            </div>
+
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Amortization Calendar</label>
+              <mat-select formControlName="loan_amortization_calendar" class="w-full">
+                <mat-option value="GREGORIAN">Gregorian Calendar (GC)</mat-option>
+                <mat-option value="ETHIOPIAN">Ethiopian Calendar (EC)</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Ethiopian calendar schedules 12 regular 30-day months and skips Month 13 (Pagume). Gregorian handles month-end overflow (30th/31st).</p>
+            </div>
+
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Accounting Period Closer Month</label>
+              <mat-select formControlName="loan_accounting_period_closer_month" class="w-full">
+                <mat-option value="1">January (Month 1)</mat-option>
+                <mat-option value="2">February (Month 2)</mat-option>
+                <mat-option value="3">March (Month 3)</mat-option>
+                <mat-option value="4">April (Month 4)</mat-option>
+                <mat-option value="5">May (Month 5)</mat-option>
+                <mat-option value="6">June (Month 6)</mat-option>
+                <mat-option value="7">July (Month 7)</mat-option>
+                <mat-option value="8">August (Month 8)</mat-option>
+                <mat-option value="9">September (Month 9)</mat-option>
+                <mat-option value="10">October (Month 10)</mat-option>
+                <mat-option value="11">November (Month 11)</mat-option>
+                <mat-option value="12">December (Month 12)</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Fiscal year closer month used to classify installments into short-term (due on/before closer date) and long-term (due after closer date).</p>
+            </div>
+
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Accounting Period Closer Day</label>
+              <input formControlName="loan_accounting_period_closer_day" type="number" min="1" max="31" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="8">
+              <p class="text-xs text-gray-400 mt-1">Day of the closer month (e.g. 8 for July 8 Ethiopian fiscal year closing). Installments due up to this day in the current year are short-term.</p>
+            </div>
+          </div>
+
+          <mat-divider class="my-4"></mat-divider>
+          <div class="rounded-xl p-4 border flex items-start gap-3" style="background:#fffbeb;border-color:#fde68a;color:#92400e">
+            <mat-icon style="font-size:18px;width:18px;height:18px;margin-top:2px">gavel</mat-icon>
+            <div>
+              <p class="font-semibold text-sm">Loan Delinquency &amp; Penalty Policy</p>
+              <p class="text-xs mt-1">Configure automated overdue penalties, grace periods, calculation algorithms, and dynamic monthly/daily tier rates.</p>
+            </div>
+          </div>
+
+          <!-- Penalty Calculation Method & Grace Period -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Penalty Calculation Method</label>
+              <mat-select formControlName="loan_penalty_calculation_method" class="w-full">
+                <mat-option value="DAILY_PRORATED">Daily Pro-Rated Overdue Installment</mat-option>
+                <mat-option value="COMPOUND_INTEREST_OF_INTEREST">Compound Interest-on-Interest &amp; Penalty</mat-option>
+                <mat-option value="TIERED_BY_OVERDUE_MONTHS">Position-Based Tiered Cumulative Month</mat-option>
+                <mat-option value="TIERED_BY_DAYS_BRACKET">Days-Overdue Aging Bracket</mat-option>
+                <mat-option value="NONE">Disabled (No Penalty)</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Mathematical formula used to assess late penalties</p>
+            </div>
+
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Grace Period</label>
+              <div class="flex items-center gap-4 py-1">
+                <mat-slide-toggle formControlName="loan_penalty_grace_period_enabled" color="primary"></mat-slide-toggle>
+                <span class="text-xs text-gray-600">{{ loanForm.get('loan_penalty_grace_period_enabled')?.value ? 'Enabled' : 'Disabled' }}</span>
+              </div>
+              <p class="text-xs text-gray-400 mt-1">Waive penalties if settled within grace days</p>
+            </div>
+
+            <div class="form-group" *ngIf="loanForm.get('loan_penalty_grace_period_enabled')?.value">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Grace Period (Days)</label>
+              <input formControlName="loan_penalty_grace_period_days" type="number" min="0" max="30" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="4">
+              <p class="text-xs text-gray-400 mt-1">Number of days after due date before penalties accrue</p>
+            </div>
+          </div>
+
+          <!-- Penalty Revenue Account -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6" *ngIf="loanForm.get('loan_penalty_calculation_method')?.value !== 'NONE'">
+            <div class="form-group">
+              <label class="block text-sm font-semibold text-gray-700 mb-1.5">Penalty Income Revenue Account</label>
+              <mat-select formControlName="loan_penalty_account_id" class="w-full">
+                <mat-option value="">— Select Revenue Account (or use Loan Type Account) —</mat-option>
+                <mat-option *ngFor="let a of revenueAccounts" [value]="a.id">{{ a.name }} {{ a.accountNumber ? '('+a.accountNumber+')' : '' }}</mat-option>
+              </mat-select>
+              <p class="text-xs text-gray-400 mt-1">Financial ledger account credited upon receiving penalty payments</p>
+            </div>
+          </div>
+
+          <!-- Dynamic Method Parameters -->
+
+          <!-- 1. Daily Pro-Rated Parameters -->
+          <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-4" *ngIf="loanForm.get('loan_penalty_calculation_method')?.value === 'DAILY_PRORATED'">
+            <p class="text-xs font-semibold text-gray-700">Daily Pro-Rated Parameters</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="form-group">
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Monthly Penalty Rate (%)</label>
+                <input formControlName="loan_penalty_rate" type="number" step="0.01" min="0" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="5.00">
+                <p class="text-xs text-gray-400 mt-1">Prorated daily: (Monthly Rate % / Days in Month) × Overdue Days × Installment Amount</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Compound Interest-of-Interest Parameters -->
+          <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-4" *ngIf="loanForm.get('loan_penalty_calculation_method')?.value === 'COMPOUND_INTEREST_OF_INTEREST'">
+            <p class="text-xs font-semibold text-gray-700">Compound Interest-on-Interest &amp; Overdue Penalty Rates</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="form-group">
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Interest-on-Interest Rate (%)</label>
+                <input formControlName="loan_interest_of_interest_rate" type="number" step="0.01" min="0" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="2.00">
+                <p class="text-xs text-gray-400 mt-1">Compound surcharge applied directly to accumulated overdue interest</p>
+              </div>
+              <div class="form-group">
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Penalty Surcharge Rate (%)</label>
+                <input formControlName="loan_penalty_rate" type="number" step="0.01" min="0" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="5.00">
+                <p class="text-xs text-gray-400 mt-1">Late fee applied to (Overdue Interest + Interest-on-Interest)</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Position-Based Tiered Cumulative Month Rates -->
+          <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-4" *ngIf="loanForm.get('loan_penalty_calculation_method')?.value === 'TIERED_BY_OVERDUE_MONTHS'">
+            <div>
+              <p class="text-xs font-semibold text-gray-700">Position-Based Tiered Monthly Surcharges</p>
+              <p class="text-xs text-gray-400 mt-0.5">Rates assessed on cumulative overdue balance based on consecutive unpaid installments.</p>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Month 1 Rate (%)</label>
+                <input formControlName="loan_penalty_month_1_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="8.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Month 2 Rate (%)</label>
+                <input formControlName="loan_penalty_month_2_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="7.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Month 3 Rate (%)</label>
+                <input formControlName="loan_penalty_month_3_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="6.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Month 4 Rate (%)</label>
+                <input formControlName="loan_penalty_month_4_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="5.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Months 5–7 Rate (%)</label>
+                <input formControlName="loan_penalty_month_5_7_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="4.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Months 8–11 Rate (%)</label>
+                <input formControlName="loan_penalty_month_8_11_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="3.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Month 12+ Rate (%)</label>
+                <input formControlName="loan_penalty_month_12_plus_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="2.00">
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Days-Overdue Aging Bracket Rates -->
+          <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-4" *ngIf="loanForm.get('loan_penalty_calculation_method')?.value === 'TIERED_BY_DAYS_BRACKET'">
+            <div>
+              <p class="text-xs font-semibold text-gray-700">Days-Overdue Aging Bracket Rates</p>
+              <p class="text-xs text-gray-400 mt-0.5">Fixed percentage surcharges applied to installment payment based on overdue calendar age.</p>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">1–5 Days (%)</label>
+                <input formControlName="loan_penalty_bracket_1_5_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="2.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">6–15 Days (%)</label>
+                <input formControlName="loan_penalty_bracket_6_15_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="5.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">16–30 Days (%)</label>
+                <input formControlName="loan_penalty_bracket_16_30_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="10.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">31–60 Days (%)</label>
+                <input formControlName="loan_penalty_bracket_31_60_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="15.00">
+              </div>
+              <div class="form-group">
+                <label class="block text-xs font-semibold text-gray-700 mb-1">&gt; 60 Days (%)</label>
+                <input formControlName="loan_penalty_bracket_over_60_rate" type="number" step="0.01" min="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" placeholder="20.00">
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-gray-100">
+            <button type="submit" mat-raised-button color="primary" class="px-8 py-2.5 rounded-lg font-semibold text-white transition" style="background:linear-gradient(135deg,var(--accent,#10b981),var(--accent-dark,#059669))">
+              Save Loan Settings
             </button>
           </div>
         </form>

@@ -34,6 +34,10 @@ export class SettingsComponent implements OnInit {
     return this.accounts.filter(a => a.accountType === AccountType.EQUITY);
   }
 
+  get liabilityAccounts() {
+    return this.accounts.filter(a => a.accountType === AccountType.LIABILITY);
+  }
+
   get revenueAccounts() {
     return this.accounts.filter(a => a.accountType === AccountType.REVENUE);
   }
@@ -74,8 +78,21 @@ export class SettingsComponent implements OnInit {
     return this.aeKeys.length;
   }
 
+  
+  exitForm: FormGroup = this.fb.group({
+    TERMINATION_FEE_ENABLED: [false],
+    TERMINATION_FEE_TYPE: ['FLAT'],
+    TERMINATION_FEE_VALUE: [0],
+    TERMINATION_FEE_INCOME_ACCOUNT: ['']
+  });
+
   generalForm: FormGroup = this.fb.group({
     company_name: [''],
+    company_address: [''],
+    company_phone_1: [''],
+    company_phone_2: [''],
+    company_email: [''],
+    company_website: [''],
     logo_url: [''],
     primary_color: [''],
     secondary_color: [''],
@@ -123,6 +140,52 @@ export class SettingsComponent implements OnInit {
     asset_sale_income_account_id: [''],
     rent_expense_account_id: [''],
     prepaid_rent_account_id: [''],
+  });
+
+  loanForm: FormGroup = this.fb.group({
+    loan_require_doc_verification: [false],
+    loan_require_auditor_review: [false],
+    loan_service_fee_type: ['PERCENTAGE'],
+    loan_service_fee_rate: ['1.00'],
+    loan_service_fee_account_id: [''],
+    loan_insurance_fee_type: ['PERCENTAGE'],
+    loan_insurance_fee_rate: ['0.50'],
+    loan_insurance_fee_account_id: [''],
+    loan_transfer_fee_type: ['PERCENTAGE'],
+    loan_transfer_fee_rate: ['0.00'],
+    loan_transfer_fee_account_id: [''],
+    loan_fee_deduction_mode: ['ON_DISBURSEMENT'],
+    loan_amortization_calendar: ['GREGORIAN'],
+    loan_penalty_calculation_method: ['DAILY_PRORATED'],
+    loan_penalty_grace_period_enabled: [true],
+    loan_penalty_grace_period_days: ['4'],
+    loan_penalty_rate: ['5.00'],
+    loan_interest_of_interest_rate: ['2.00'],
+    loan_penalty_month_1_rate: ['8.00'],
+    loan_penalty_month_2_rate: ['7.00'],
+    loan_penalty_month_3_rate: ['6.00'],
+    loan_penalty_month_4_rate: ['5.00'],
+    loan_penalty_month_5_7_rate: ['4.00'],
+    loan_penalty_month_8_11_rate: ['3.00'],
+    loan_penalty_month_12_plus_rate: ['2.00'],
+    loan_penalty_bracket_1_5_rate: ['2.00'],
+    loan_penalty_bracket_6_15_rate: ['5.00'],
+    loan_penalty_bracket_16_30_rate: ['10.00'],
+    loan_penalty_bracket_31_60_rate: ['15.00'],
+    loan_penalty_bracket_over_60_rate: ['20.00'],
+    loan_penalty_account_id: [''],
+    loan_accounting_period_closer_month: ['7'],
+    loan_accounting_period_closer_day: ['8'],
+  });
+
+  dividendForm: FormGroup = this.fb.group({
+    dividend_member_percentage: [''],
+    dividend_reservation_percentage: [''],
+    dividend_additional_percentage: [''],
+    dividend_member_account_id: [''],
+    dividend_reservation_account_id: [''],
+    dividend_additional_account_id: [''],
+    dividend_allocation_account_id: [''],
   });
 
   logoPreview: string | null = null;
@@ -177,10 +240,20 @@ export class SettingsComponent implements OnInit {
     return a?.name || '—';
   }
 
+  get dividendPctSum(): number {
+    const v = this.dividendForm.value;
+    return (Number(v.dividend_member_percentage) || 0) + (Number(v.dividend_reservation_percentage) || 0) + (Number(v.dividend_additional_percentage) || 0);
+  }
+
   private applyToForms(settings: Record<string, string>) {
     const logo = settings['logo_url'] || '';
     this.generalForm.patchValue({
       company_name: settings['company_name'] || '',
+      company_address: settings['company_address'] || '',
+      company_phone_1: settings['company_phone_1'] || '',
+      company_phone_2: settings['company_phone_2'] || '',
+      company_email: settings['company_email'] || '',
+      company_website: settings['company_website'] || '',
       logo_url: logo,
       primary_color: settings['primary_color'] || '#1e3a5f',
       secondary_color: settings['secondary_color'] || '#10b981',
@@ -225,7 +298,58 @@ export class SettingsComponent implements OnInit {
       rent_expense_account_id: settings['rent_expense_account_id'] || '',
       prepaid_rent_account_id: settings['prepaid_rent_account_id'] || '',
     });
-    if (logo) this.logoPreview = logo;
+    this.loanForm.patchValue({
+      loan_require_doc_verification: settings['loan_require_doc_verification'] === 'true',
+      loan_require_auditor_review: settings['loan_require_auditor_review'] === 'true',
+      loan_service_fee_type: settings['loan_service_fee_type'] || 'PERCENTAGE',
+      loan_service_fee_rate: settings['loan_service_fee_rate'] || '1.00',
+      loan_service_fee_account_id: settings['loan_service_fee_account_id'] || '',
+      loan_insurance_fee_type: settings['loan_insurance_fee_type'] || 'PERCENTAGE',
+      loan_insurance_fee_rate: settings['loan_insurance_fee_rate'] || '0.50',
+      loan_insurance_fee_account_id: settings['loan_insurance_fee_account_id'] || '',
+      loan_transfer_fee_type: settings['loan_transfer_fee_type'] || 'PERCENTAGE',
+      loan_transfer_fee_rate: settings['loan_transfer_fee_rate'] || '0.00',
+      loan_transfer_fee_account_id: settings['loan_transfer_fee_account_id'] || '',
+      loan_fee_deduction_mode: settings['loan_fee_deduction_mode'] || 'ON_DISBURSEMENT',
+      loan_amortization_calendar: settings['loan_amortization_calendar'] || 'GREGORIAN',
+      loan_penalty_calculation_method: settings['loan_penalty_calculation_method'] || 'DAILY_PRORATED',
+      loan_penalty_grace_period_enabled: settings['loan_penalty_grace_period_enabled'] !== 'false',
+      loan_penalty_grace_period_days: settings['loan_penalty_grace_period_days'] || '4',
+      loan_penalty_rate: settings['loan_penalty_rate'] || '5.00',
+      loan_interest_of_interest_rate: settings['loan_interest_of_interest_rate'] || '2.00',
+      loan_penalty_month_1_rate: settings['loan_penalty_month_1_rate'] || '8.00',
+      loan_penalty_month_2_rate: settings['loan_penalty_month_2_rate'] || '7.00',
+      loan_penalty_month_3_rate: settings['loan_penalty_month_3_rate'] || '6.00',
+      loan_penalty_month_4_rate: settings['loan_penalty_month_4_rate'] || '5.00',
+      loan_penalty_month_5_7_rate: settings['loan_penalty_month_5_7_rate'] || '4.00',
+      loan_penalty_month_8_11_rate: settings['loan_penalty_month_8_11_rate'] || '3.00',
+      loan_penalty_month_12_plus_rate: settings['loan_penalty_month_12_plus_rate'] || '2.00',
+      loan_penalty_bracket_1_5_rate: settings['loan_penalty_bracket_1_5_rate'] || '2.00',
+      loan_penalty_bracket_6_15_rate: settings['loan_penalty_bracket_6_15_rate'] || '5.00',
+      loan_penalty_bracket_16_30_rate: settings['loan_penalty_bracket_16_30_rate'] || '10.00',
+      loan_penalty_bracket_31_60_rate: settings['loan_penalty_bracket_31_60_rate'] || '15.00',
+      loan_penalty_bracket_over_60_rate: settings['loan_penalty_bracket_over_60_rate'] || '20.00',
+      loan_penalty_account_id: settings['loan_penalty_account_id'] || '',
+      loan_accounting_period_closer_month: settings['loan_accounting_period_closer_month'] || '7',
+      loan_accounting_period_closer_day: settings['loan_accounting_period_closer_day'] || '8',
+    });
+
+    this.exitForm.patchValue({
+      TERMINATION_FEE_ENABLED: settings['TERMINATION_FEE_ENABLED'] === 'true',
+      TERMINATION_FEE_TYPE: settings['TERMINATION_FEE_TYPE'] || 'FLAT',
+      TERMINATION_FEE_VALUE: settings['TERMINATION_FEE_VALUE'] || '0',
+      TERMINATION_FEE_INCOME_ACCOUNT: settings['TERMINATION_FEE_INCOME_ACCOUNT'] || '',
+    });
+
+    this.dividendForm.patchValue({
+      dividend_member_percentage: settings['dividend_member_percentage'] || '60',
+      dividend_reservation_percentage: settings['dividend_reservation_percentage'] || '25',
+      dividend_additional_percentage: settings['dividend_additional_percentage'] || '15',
+      dividend_member_account_id: settings['dividend_member_account_id'] || '',
+      dividend_reservation_account_id: settings['dividend_reservation_account_id'] || '',
+      dividend_additional_account_id: settings['dividend_additional_account_id'] || '',
+      dividend_allocation_account_id: settings['dividend_allocation_account_id'] || '',
+    });
   }
 
   onTabChange(event: any) {
@@ -252,6 +376,26 @@ export class SettingsComponent implements OnInit {
     this.logoPreview = null;
     this.generalForm.patchValue({ logo_url: '' });
   }
+
+
+
+  saveExit() {
+    if (this.exitForm.invalid) return;
+    const vals = this.exitForm.value;
+    const mapped: Record<string, string> = {
+      TERMINATION_FEE_ENABLED: vals.TERMINATION_FEE_ENABLED ? 'true' : 'false',
+      TERMINATION_FEE_TYPE: vals.TERMINATION_FEE_TYPE,
+      TERMINATION_FEE_VALUE: String(vals.TERMINATION_FEE_VALUE),
+      TERMINATION_FEE_INCOME_ACCOUNT: vals.TERMINATION_FEE_INCOME_ACCOUNT
+    };
+    this.settingsService.update(mapped).subscribe({
+      next: () => {
+        this.snackBar.open('Member exit settings saved', 'Close', { duration: 3000 });
+      },
+      error: () => this.snackBar.open('Failed to save settings', 'Close', { duration: 3000 }),
+    });
+  }
+
 
   saveGeneral() {
     this.settingsService.update(this.generalForm.value).subscribe({
@@ -352,11 +496,115 @@ export class SettingsComponent implements OnInit {
     });
   }
 
+  saveDividend() {
+    const v = this.dividendForm.getRawValue();
+    const member = Number(v.dividend_member_percentage) || 0;
+    const reservation = Number(v.dividend_reservation_percentage) || 0;
+    const additional = Number(v.dividend_additional_percentage) || 0;
+    const problems: string[] = [];
+    if (member < 0 || reservation < 0 || additional < 0) problems.push('Percentages cannot be negative');
+    if (member + reservation + additional !== 100) problems.push('Member + Reservation + Additional must equal 100%');
+    if (!v.dividend_member_account_id) problems.push('Dividend Payable (Member) Account is required (liability)');
+    if (!v.dividend_reservation_account_id) problems.push('Dividend Reservation Account is required (equity)');
+    if (!v.dividend_additional_account_id) problems.push('Additional Fund Account is required (equity)');
+    if (!v.dividend_allocation_account_id) problems.push('Retained Earnings Allocation Account is required (equity)');
+    if (problems.length) {
+      this.snackBar.open(problems.join(' · '), 'Close', { duration: 6000 });
+      return;
+    }
+    const payload = {
+      dividend_member_percentage: String(member),
+      dividend_reservation_percentage: String(reservation),
+      dividend_additional_percentage: String(additional),
+      dividend_member_account_id: v.dividend_member_account_id,
+      dividend_reservation_account_id: v.dividend_reservation_account_id,
+      dividend_additional_account_id: v.dividend_additional_account_id,
+      dividend_allocation_account_id: v.dividend_allocation_account_id,
+    };
+    this.settingsService.update(payload).subscribe({
+      next: () => this.snackBar.open('Dividend settings saved', 'Close', { duration: 3000 }),
+      error: () => this.snackBar.open('Failed to save settings', 'Close', { duration: 3000 }),
+    });
+  }
+
+  saveLoan() {
+    const v = this.loanForm.getRawValue();
+    const serviceRate = Number(v.loan_service_fee_rate) || 0;
+    const insuranceRate = Number(v.loan_insurance_fee_rate) || 0;
+    const transferRate = Number(v.loan_transfer_fee_rate) || 0;
+    const problems: string[] = [];
+    if (serviceRate < 0) problems.push('Service fee rate cannot be negative');
+    if (insuranceRate < 0) problems.push('Insurance fee rate cannot be negative');
+    if (transferRate < 0) problems.push('Transfer fee rate cannot be negative');
+    if (serviceRate > 0 && !v.loan_service_fee_account_id) {
+      problems.push('Service Fee Revenue Account is required when service fee is set');
+    }
+    if (insuranceRate > 0 && !v.loan_insurance_fee_account_id) {
+      problems.push('Insurance Fund Account is required when insurance fee is set');
+    }
+    if (transferRate > 0 && !v.loan_transfer_fee_account_id) {
+      problems.push('Loan Transfer Fee Account is required when transfer fee is set');
+    }
+    if (problems.length) {
+      this.snackBar.open(problems.join(' · '), 'Close', { duration: 6000 });
+      return;
+    }
+    const payload = {
+      loan_require_doc_verification: String(v.loan_require_doc_verification),
+      loan_require_auditor_review: String(v.loan_require_auditor_review),
+      loan_service_fee_type: v.loan_service_fee_type || 'PERCENTAGE',
+      loan_service_fee_rate: String(serviceRate),
+      loan_service_fee_account_id: v.loan_service_fee_account_id || '',
+      loan_insurance_fee_type: v.loan_insurance_fee_type || 'PERCENTAGE',
+      loan_insurance_fee_rate: String(insuranceRate),
+      loan_insurance_fee_account_id: v.loan_insurance_fee_account_id || '',
+      loan_transfer_fee_type: v.loan_transfer_fee_type || 'PERCENTAGE',
+      loan_transfer_fee_rate: String(transferRate),
+      loan_transfer_fee_account_id: v.loan_transfer_fee_account_id || '',
+      loan_fee_deduction_mode: v.loan_fee_deduction_mode || 'ON_DISBURSEMENT',
+      loan_amortization_calendar: v.loan_amortization_calendar || 'GREGORIAN',
+      loan_penalty_calculation_method: v.loan_penalty_calculation_method || 'DAILY_PRORATED',
+      loan_penalty_grace_period_enabled: String(v.loan_penalty_grace_period_enabled !== false),
+      loan_penalty_grace_period_days: String(v.loan_penalty_grace_period_days ?? '4'),
+      loan_penalty_rate: String(v.loan_penalty_rate ?? '5.00'),
+      loan_interest_of_interest_rate: String(v.loan_interest_of_interest_rate ?? '2.00'),
+      loan_penalty_month_1_rate: String(v.loan_penalty_month_1_rate ?? '8.00'),
+      loan_penalty_month_2_rate: String(v.loan_penalty_month_2_rate ?? '7.00'),
+      loan_penalty_month_3_rate: String(v.loan_penalty_month_3_rate ?? '6.00'),
+      loan_penalty_month_4_rate: String(v.loan_penalty_month_4_rate ?? '5.00'),
+      loan_penalty_month_5_7_rate: String(v.loan_penalty_month_5_7_rate ?? '4.00'),
+      loan_penalty_month_8_11_rate: String(v.loan_penalty_month_8_11_rate ?? '3.00'),
+      loan_penalty_month_12_plus_rate: String(v.loan_penalty_month_12_plus_rate ?? '2.00'),
+      loan_penalty_bracket_1_5_rate: String(v.loan_penalty_bracket_1_5_rate ?? '2.00'),
+      loan_penalty_bracket_6_15_rate: String(v.loan_penalty_bracket_6_15_rate ?? '5.00'),
+      loan_penalty_bracket_16_30_rate: String(v.loan_penalty_bracket_16_30_rate ?? '10.00'),
+      loan_penalty_bracket_31_60_rate: String(v.loan_penalty_bracket_31_60_rate ?? '15.00'),
+      loan_penalty_bracket_over_60_rate: String(v.loan_penalty_bracket_over_60_rate ?? '20.00'),
+      loan_penalty_account_id: v.loan_penalty_account_id || '',
+      loan_accounting_period_closer_month: String(v.loan_accounting_period_closer_month || '7'),
+      loan_accounting_period_closer_day: String(v.loan_accounting_period_closer_day || '8'),
+    };
+    this.settingsService.update(payload).subscribe({
+      next: () => this.snackBar.open('Loan settings saved', 'Close', { duration: 3000 }),
+      error: () => this.snackBar.open('Failed to save settings', 'Close', { duration: 3000 }),
+    });
+  }
+
   accountOptions(key: string): Account[] {
     switch (key) {
       case 'asset_sale_income_account_id':
       case 'transfer_service_fee_account_id':
+      case 'loan_service_fee_account_id':
+      case 'loan_transfer_fee_account_id':
+      case 'loan_penalty_account_id':
         return this.revenueAccounts;
+      case 'dividend_member_account_id':
+      case 'loan_insurance_fee_account_id':
+        return this.liabilityAccounts;
+      case 'dividend_reservation_account_id':
+      case 'dividend_additional_account_id':
+      case 'dividend_allocation_account_id':
+        return this.equityAccounts;
       case 'equipment_account_id':
       case 'prepaid_rent_account_id':
         return this.assetAccounts;

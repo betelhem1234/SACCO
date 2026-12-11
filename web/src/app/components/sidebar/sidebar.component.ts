@@ -26,6 +26,7 @@ export class SidebarComponent {
   withdrawalOpen = false;
   transferOpen = false;
   expenseOpen = false;
+  loanOpen = false;
 
   toggleFinance(): void {
     this.financeOpen = !this.financeOpen;
@@ -51,12 +52,24 @@ export class SidebarComponent {
     this.transferOpen = !this.transferOpen;
   }
 
+  toggleLoan(): void {
+    this.loanOpen = !this.loanOpen;
+  }
+
   toggleExpense(): void {
     this.expenseOpen = !this.expenseOpen;
   }
 
   isAdmin(user: any): boolean {
     return user?.roles?.includes('ROLE_SUPER_ADMIN') === true;
+  }
+
+  isAuditor(user: any): boolean {
+    return (
+      user?.roles?.includes('ROLE_AUDITOR') === true ||
+      user?.roles?.includes('ROLE_SUPER_ADMIN') === true ||
+      user?.roles?.includes('ROLE_MANAGER') === true
+    );
   }
 }
 

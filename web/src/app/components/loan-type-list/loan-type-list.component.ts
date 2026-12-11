@@ -25,7 +25,7 @@ import { GenericDetailDialogComponent, DetailDialogData } from '../generic-detai
 })
 export class LoanTypeListComponent implements OnInit, AfterViewInit {
   types$!: Observable<SharedLoanType[]>;
-  displayedColumns: string[] = ['name', 'maxAmount', 'description', 'actions'];
+  displayedColumns: string[] = ['name', 'category', 'maxAmount', 'description', 'actions'];
   dataSource = new MatTableDataSource<SharedLoanType>();
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
@@ -56,6 +56,7 @@ export class LoanTypeListComponent implements OnInit, AfterViewInit {
       data: st,
       fields: [
         { key: 'name', label: 'Type Name', type: 'text' },
+        { key: 'loanCategory', label: 'Category', type: 'text' },
         { key: 'loanCode', label: 'Loan Code', type: 'text' },
         { key: 'description', label: 'Description', type: 'text' },
         { key: 'requiredMonths', label: 'Required Save Months', type: 'text' },
@@ -77,7 +78,7 @@ export class LoanTypeListComponent implements OnInit, AfterViewInit {
 
   onDelete(st: SharedLoanType) {
     if (!st.id) return;
-    if (confirm(`Delete loan type "${st.name}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteLoanType({ id: st.id }));
     }
   }

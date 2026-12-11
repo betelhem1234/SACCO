@@ -1,40 +1,94 @@
     <div class="management-container">
-      <div class="header flex justify-between items-center">
+      <div class="header flex justify-between items-center mb-2">
         <div>
           <h1>User Access Management</h1>
-          <p>Manage roles, locking status, and system access.</p>
+          <p>Manage user accounts, dynamic organizational roles, security permissions, and delegation of authority limits.</p>
         </div>
-        <button mat-raised-button color="primary" (click)="toggleForm()" style="background-color: #10b981; color: white;">
-          {{ showAddForm ? 'Cancel' : '+ Add New User' }}
+        <div class="flex items-center gap-2">
+          <button *ngIf="mainTab === 'USERS'" mat-raised-button color="primary" (click)="toggleForm()" style="background-color: #10b981; color: white;">
+            {{ showAddForm ? 'Cancel' : '+ Add New User' }}
+          </button>
+          <button *ngIf="mainTab === 'ROLES' && (user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')" mat-raised-button color="primary" (click)="toggleRoleForm()" style="background-color: #10b981; color: white;">
+            {{ showAddRoleForm ? 'Cancel' : '+ Add New Role' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <div class="flex items-center gap-2 border-b border-gray-200 pb-3 mb-6 overflow-x-auto">
+        <button type="button" (click)="setMainTab('USERS')"
+                [ngClass]="mainTab === 'USERS'
+                  ? 'bg-emerald-600 text-white font-bold shadow-sm'
+                  : 'bg-white text-gray-700 hover:bg-gray-100 font-medium border border-gray-200'"
+                class="px-4 py-2 text-sm rounded-lg transition-all flex items-center gap-2 whitespace-nowrap">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">people</mat-icon>
+          <span>Users Directory</span>
+          <span *ngIf="users.length" class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                [ngClass]="mainTab === 'USERS' ? 'bg-emerald-700 text-white' : 'bg-gray-100 text-gray-600'">
+            {{ users.length }}
+          </span>
+        </button>
+
+        <button type="button" (click)="setMainTab('ROLES')"
+                *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN') || (user$ | async)?.roles?.includes('ROLE_MANAGER')"
+                [ngClass]="mainTab === 'ROLES'
+                  ? 'bg-emerald-600 text-white font-bold shadow-sm'
+                  : 'bg-white text-gray-700 hover:bg-gray-100 font-medium border border-gray-200'"
+                class="px-4 py-2 text-sm rounded-lg transition-all flex items-center gap-2 whitespace-nowrap">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">badge</mat-icon>
+          <span>Role Management</span>
+          <span *ngIf="rolesList.length" class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                [ngClass]="mainTab === 'ROLES' ? 'bg-emerald-700 text-white' : 'bg-gray-100 text-gray-600'">
+            {{ rolesList.length }}
+          </span>
+        </button>
+
+        <button type="button" (click)="setMainTab('PERMISSIONS')"
+                *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')"
+                [ngClass]="mainTab === 'PERMISSIONS'
+                  ? 'bg-emerald-600 text-white font-bold shadow-sm'
+                  : 'bg-white text-gray-700 hover:bg-gray-100 font-medium border border-gray-200'"
+                class="px-4 py-2 text-sm rounded-lg transition-all flex items-center gap-2 whitespace-nowrap">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">security</mat-icon>
+          <span>Role Permissions (ACL)</span>
+        </button>
+
+        <button type="button" (click)="setMainTab('LIMITS')"
+                [ngClass]="mainTab === 'LIMITS'
+                  ? 'bg-emerald-600 text-white font-bold shadow-sm'
+                  : 'bg-white text-gray-700 hover:bg-gray-100 font-medium border border-gray-200'"
+                class="px-4 py-2 text-sm rounded-lg transition-all flex items-center gap-2 whitespace-nowrap">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">account_balance</mat-icon>
+          <span>Financial Authorization (DoA)</span>
         </button>
       </div>
 
-      <!-- Add / Edit User Form -->
-      <div *ngIf="showAddForm" class="add-user-card mb-6 p-6 bg-white rounded-xl shadow">
-        <h3 class="text-lg font-bold text-gray-800 mb-4">{{ editUserId ? 'Edit System User' : 'Register New System User' }}</h3>
-        <form [formGroup]="userForm" (ngSubmit)="saveUser()" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="form-group flex flex-col">
-            <label class="text-sm font-semibold text-gray-700 mb-1">Full Name</label>
-            <input formControlName="fullName" type="text" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="John Doe">
-          </div>
-          <div class="form-group flex flex-col">
-            <label class="text-sm font-semibold text-gray-700 mb-1">Email Address</label>
-            <input formControlName="email" type="email" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="john@company.com">
-          </div>
-          <div class="form-group flex flex-col">
-            <label class="text-sm font-semibold text-gray-700 mb-1">Username</label>
-            <input formControlName="username" type="text" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="johndoe">
-          </div>
-          <div class="form-group flex flex-col">
-            <label class="text-sm font-semibold text-gray-700 mb-1">System Role</label>
-            <select formControlName="roleType" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
-              <option value="ACCOUNTANT">Accountant</option>
-              <option value="CASHIER">Cashier</option>
-              <option value="AUDITOR">Auditor</option>
-              <option value="MANAGER">Manager</option>
-              <option value="SUPER_ADMIN">Super Administrator</option>
-            </select>
-          </div>
+      <!-- ================= TAB 1: USERS DIRECTORY ================= -->
+      <div *ngIf="mainTab === 'USERS'">
+        <!-- Add / Edit User Form -->
+        <div *ngIf="showAddForm" class="add-user-card mb-6 p-6 bg-white rounded-xl shadow">
+          <h3 class="text-lg font-bold text-gray-800 mb-4">{{ editUserId ? 'Edit System User' : 'Register New System User' }}</h3>
+          <form [formGroup]="userForm" (ngSubmit)="saveUser()" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="form-group flex flex-col">
+              <label class="text-sm font-semibold text-gray-700 mb-1">Full Name</label>
+              <input formControlName="fullName" type="text" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="John Doe">
+            </div>
+            <div class="form-group flex flex-col">
+              <label class="text-sm font-semibold text-gray-700 mb-1">Email Address</label>
+              <input formControlName="email" type="email" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="john@company.com">
+            </div>
+            <div class="form-group flex flex-col">
+              <label class="text-sm font-semibold text-gray-700 mb-1">Username</label>
+              <input formControlName="username" type="text" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="johndoe">
+            </div>
+            <div class="form-group flex flex-col">
+              <label class="text-sm font-semibold text-gray-700 mb-1">Assigned Role</label>
+              <select formControlName="roleType" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+                <option *ngFor="let r of (rolesList.length ? rolesList : roles)" [value]="r.name">
+                  {{ r.name }} {{ r.description ? '— ' + r.description : '' }}
+                </option>
+              </select>
+            </div>
           <div class="form-group flex flex-col">
             <label class="text-sm font-semibold text-gray-700 mb-1">Account Status</label>
             <select formControlName="status" class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
@@ -88,6 +142,9 @@
               <button mat-icon-button color="primary" (click)="editUser(element)" title="Edit User">
                 <mat-icon>edit</mat-icon>
               </button>
+              <button mat-icon-button (click)="openUserLimits(element)" title="Configure Financial Limits (DoA)" style="color: #059669;">
+                <mat-icon>security</mat-icon>
+              </button>
               <button mat-icon-button color="warn" (click)="deleteUser(element.id)" title="Delete User">
                 <mat-icon>delete</mat-icon>
               </button>
@@ -97,5 +154,501 @@
           <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
           <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
         </table>
+      </div>
+    </div> <!-- End of TAB 1: USERS DIRECTORY -->
+
+    <!-- ================= TAB 2: ROLE MANAGEMENT ================= -->
+    <div *ngIf="mainTab === 'ROLES'" class="space-y-6">
+      <!-- Header & Quick Search -->
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 bg-white rounded-xl shadow">
+        <div>
+          <h3 class="text-lg font-bold text-gray-800">Dynamic Role Management</h3>
+          <p class="text-sm text-gray-500">Create custom organizational roles, view user assignments, and configure security permissions and financial ceilings.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <input type="text" [(ngModel)]="roleSearchText" placeholder="Search roles..."
+                   class="pl-9 pr-3 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none w-48 md:w-64">
+            <mat-icon class="absolute left-2.5 top-2 text-gray-400" style="font-size: 16px; width: 16px; height: 16px;">search</mat-icon>
+          </div>
+          <button *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')"
+                  (click)="toggleRoleForm()"
+                  class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm">
+            <mat-icon style="font-size: 18px; width: 18px; height: 18px;">add</mat-icon>
+            <span>{{ showAddRoleForm ? 'Cancel' : 'New Role' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Add / Edit Role Form -->
+      <div *ngIf="showAddRoleForm" class="p-6 bg-white rounded-xl shadow border border-emerald-100">
+        <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
+          <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+              <mat-icon style="font-size: 18px; width: 18px; height: 18px;">badge</mat-icon>
+            </span>
+            <span>{{ editRoleId ? 'Edit Role Details' : 'Create New Organizational Role' }}</span>
+          </h3>
+          <button type="button" (click)="resetRoleForm()" class="text-gray-400 hover:text-gray-600">
+            <mat-icon style="font-size: 20px; width: 20px; height: 20px;">close</mat-icon>
+          </button>
+        </div>
+
+        <form [formGroup]="roleForm" (ngSubmit)="saveRole()" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="form-group flex flex-col">
+            <label class="text-sm font-semibold text-gray-700 mb-1">Role Code / Identifier *</label>
+            <input formControlName="name" type="text"
+                   class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none uppercase font-mono text-sm"
+                   placeholder="e.g. LOAN_OFFICER, BRANCH_MANAGER, TELLER">
+            <p class="text-xs text-gray-400 mt-1">Letters, numbers, underscores (2-50 chars). Auto-uppercased.</p>
+          </div>
+
+          <div class="form-group flex flex-col">
+            <label class="text-sm font-semibold text-gray-700 mb-1">Description / Purpose</label>
+            <input formControlName="description" type="text"
+                   class="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"
+                   placeholder="e.g. Authorized to inspect loans and disburse up to branch threshold">
+          </div>
+
+          <div class="md:col-span-2 flex justify-end gap-3 mt-2">
+            <button type="button" (click)="resetRoleForm()"
+                    class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 text-sm font-semibold transition-colors">
+              Cancel
+            </button>
+            <button type="submit" [disabled]="roleForm.invalid"
+                    class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-sm transition-colors shadow-sm">
+              {{ editRoleId ? 'Save Changes' : 'Create Role' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Roles Table -->
+      <div class="mat-elevation-z8 table-container">
+        <table class="w-full text-left text-sm text-gray-600">
+          <thead class="bg-gray-50 text-xs uppercase text-gray-700 font-semibold border-b">
+            <tr>
+              <th class="py-3 px-4">Role Identifier</th>
+              <th class="py-3 px-4">Classification</th>
+              <th class="py-3 px-4">Description</th>
+              <th class="py-3 px-4">Assigned Users</th>
+              <th class="py-3 px-4 text-right">Quick Configuration & Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 bg-white">
+            <tr *ngFor="let r of filteredRoles()" class="hover:bg-gray-50 transition-colors">
+              <td class="py-3 px-4 font-bold text-gray-800">
+                <span class="font-mono font-semibold text-sm">{{ r.name }}</span>
+              </td>
+              <td class="py-3 px-4">
+                <span [ngClass]="r.system ? 'system-badge' : 'custom-badge'">
+                  {{ r.system ? 'System Default' : 'Custom' }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-gray-600">
+                {{ r.description || '—' }}
+              </td>
+              <td class="py-3 px-4">
+                <span class="user-count-badge inline-flex items-center gap-1.5">
+                  <mat-icon style="font-size: 14px; width: 14px; height: 14px;">person</mat-icon>
+                  <span>{{ r.userCount }} active user{{ r.userCount === 1 ? '' : 's' }}</span>
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <!-- ACL Permissions button -->
+                  <button *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')"
+                          (click)="openRolePermissions(r.id)"
+                          title="Configure Domain Permissions (ACL)"
+                          class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md transition-colors inline-flex items-center gap-1">
+                    <mat-icon style="font-size: 14px; width: 14px; height: 14px;">security</mat-icon>
+                    <span>Permissions</span>
+                  </button>
+
+                  <!-- Financial Limits (DoA) button -->
+                  <button (click)="openRoleLimits(r.id)"
+                          title="Configure Financial Limits (DoA)"
+                          class="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors inline-flex items-center gap-1">
+                    <mat-icon style="font-size: 14px; width: 14px; height: 14px;">account_balance</mat-icon>
+                    <span>Limits</span>
+                  </button>
+
+                  <!-- Edit Description / Role (SUPER_ADMIN only) -->
+                  <button *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')"
+                          (click)="editRole(r)"
+                          title="Edit Role"
+                          class="p-1 text-gray-500 hover:text-gray-800 rounded hover:bg-gray-100 transition-colors">
+                    <mat-icon style="font-size: 18px; width: 18px; height: 18px;">edit</mat-icon>
+                  </button>
+
+                  <!-- Delete Role (SUPER_ADMIN only, disabled if system or has users) -->
+                  <button *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')"
+                          (click)="deleteRole(r)"
+                          [disabled]="r.system || r.userCount > 0"
+                          [title]="r.system ? 'System default roles cannot be deleted' : (r.userCount > 0 ? 'Reassign ' + r.userCount + ' active user(s) first' : 'Delete Role')"
+                          class="p-1 rounded text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                    <mat-icon style="font-size: 18px; width: 18px; height: 18px;">delete</mat-icon>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredRoles().length === 0">
+              <td colspan="5" class="py-8 text-center text-gray-400">
+                <mat-icon class="mx-auto mb-1 text-gray-300" style="font-size: 28px; width: 28px; height: 28px;">badge</mat-icon>
+                <p class="font-medium text-sm">No roles found {{ roleSearchText ? 'matching "' + roleSearchText + '"' : '' }}</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= TAB 3: ROLE PERMISSIONS (ACL) ================= -->
+    <div class="mt-2 p-6 bg-white rounded-xl shadow"
+         *ngIf="mainTab === 'PERMISSIONS' && (user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-gray-800">Role Permissions (ACL)</h3>
+            <p class="text-sm text-gray-500">Grant or revoke <span class="mono">DOMAIN_ACTION</span> permission catalog entries per role.</p>
+          </div>
+          <button (click)="saveRolePermissions()" [disabled]="!pendingChanges"
+                  class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-bold rounded-lg transition-colors">
+            Save Permissions
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Roles</p>
+            <div class="flex flex-col gap-1.5">
+              <button *ngFor="let role of roles" (click)="selectRole(role.id)"
+                      class="text-left px-3 py-2 rounded-lg text-sm font-semibold border transition-colors"
+                      [ngClass]="selectedRoleId === role.id
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                        : 'border-gray-200 text-gray-700 hover:bg-gray-50'">
+                {{ role.name }}
+              </button>
+            </div>
+          </div>
+          <div class="md:col-span-3">
+            <div *ngIf="!selectedRoleId" class="text-sm text-gray-500 p-6 text-center border border-dashed rounded-lg">
+              Select a role to edit its permissions.
+            </div>
+            <div *ngFor="let group of permissionGroups()" class="mb-5">
+              <p class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">{{ group.domain }}</p>
+              <div class="flex flex-wrap gap-2">
+                <label *ngFor="let p of group.items"
+                       class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm cursor-pointer transition-colors select-none"
+                       [ngClass]="hasPermission(p.id)
+                         ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                         : 'border-gray-200 text-gray-700 hover:bg-gray-50'">
+                  <input type="checkbox"
+                         [checked]="hasPermission(p.id)"
+                         (change)="togglePermission(p.id)"
+                         class="w-4 h-4 accent-emerald-600 cursor-pointer">
+                  {{ p.name }}
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <!-- ================= TAB 4: DELEGATION OF AUTHORITY (DoA) ================= -->
+    <div id="doa-section" class="mt-2 p-6 bg-white rounded-xl shadow"
+         *ngIf="mainTab === 'LIMITS'">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="p-2 rounded-lg bg-emerald-100 text-emerald-700">
+                <mat-icon class="align-middle">account_balance</mat-icon>
+              </span>
+              <div>
+                <h3 class="text-xl font-bold text-gray-800">Financial Authorization Limits (Delegation of Authority)</h3>
+                <p class="text-sm text-gray-500 mt-0.5">
+                  Enforce monetary approval & disbursement limits for loans, withdrawals, transfers, expenses, and shares.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation Pills -->
+          <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1">
+            <button type="button" (click)="doaActiveTab = 'ROLE'"
+                    *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')"
+                    [ngClass]="doaActiveTab === 'ROLE' ? 'bg-white text-emerald-700 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900 font-medium'"
+                    class="px-4 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5">
+              <mat-icon style="font-size: 16px; width: 16px; height: 16px;">admin_panel_settings</mat-icon>
+              Role Ceilings
+            </button>
+            <button type="button" (click)="doaActiveTab = 'USER'"
+                    *ngIf="(user$ | async)?.roles?.includes('ROLE_SUPER_ADMIN')"
+                    [ngClass]="doaActiveTab === 'USER' ? 'bg-white text-emerald-700 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900 font-medium'"
+                    class="px-4 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5">
+              <mat-icon style="font-size: 16px; width: 16px; height: 16px;">person</mat-icon>
+              User Overrides
+            </button>
+            <button type="button" (click)="doaActiveTab = 'MY_LIMITS'"
+                    [ngClass]="doaActiveTab === 'MY_LIMITS' ? 'bg-white text-emerald-700 shadow-sm font-bold' : 'text-gray-600 hover:text-gray-900 font-medium'"
+                    class="px-4 py-1.5 text-xs rounded-md transition-all flex items-center gap-1.5">
+              <mat-icon style="font-size: 16px; width: 16px; height: 16px;">verified_user</mat-icon>
+              My Active Limits
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: Role Default Ceilings -->
+        <div *ngIf="doaActiveTab === 'ROLE'" class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Select Role</p>
+            <div class="flex flex-col gap-1.5">
+              <button *ngFor="let role of roles" (click)="selectDoaRole(role.id)"
+                      class="text-left px-3 py-2 rounded-lg text-sm font-semibold border transition-colors flex justify-between items-center"
+                      [ngClass]="selectedDoaRoleId === role.id
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                        : 'border-gray-200 text-gray-700 hover:bg-gray-50'">
+                <span>{{ role.name }}</span>
+                <span *ngIf="role.name === 'SUPER_ADMIN'" class="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-bold">Uncapped</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="md:col-span-3">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h4 class="font-bold text-gray-800 text-base">Default Ceilings for Role</h4>
+                <p class="text-xs text-gray-500">Every user with this role inherits these monetary limits unless explicitly overridden.</p>
+              </div>
+              <button (click)="saveRoleDoaLimits()" [disabled]="!roleLimitsPendingChanges || savingDoa"
+                      class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-bold rounded-lg transition-colors flex items-center gap-1.5">
+                <mat-icon style="font-size: 18px; width: 18px; height: 18px;">save</mat-icon>
+                Save Role Limits
+              </button>
+            </div>
+
+            <div *ngIf="loadingDoa" class="py-12 text-center text-gray-400">
+              <mat-icon class="animate-spin text-2xl">sync</mat-icon>
+              <p class="text-sm mt-2">Loading authorization limits...</p>
+            </div>
+
+            <div *ngIf="!loadingDoa" class="border border-gray-200 rounded-xl overflow-hidden">
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Transaction Type</th>
+                    <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Category</th>
+                    <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Max Amount (ETB)</th>
+                    <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Unlimited</th>
+                  </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-100">
+                  <tr *ngFor="let tx of transactionTypes" class="hover:bg-gray-50 transition-colors">
+                    <td class="px-4 py-3">
+                      <div class="font-semibold text-gray-800 text-sm">{{ tx.displayName }}</div>
+                      <div class="text-xs text-gray-500">{{ tx.description }}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="text-[11px] px-2 py-0.5 rounded-full border font-semibold"
+                            [ngClass]="getCategoryBadgeClass(tx.defaultCategory)">
+                        {{ tx.defaultCategory }}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="relative rounded-md shadow-sm w-48">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 text-xs font-bold">
+                          ETB
+                        </span>
+                        <input type="number"
+                               [disabled]="roleLimitsMap[tx.type]?.unlimited ?? false"
+                               [ngModel]="roleLimitsMap[tx.type]?.maxAmount"
+                               (ngModelChange)="onRoleAmountModelChange(tx.type, $event)"
+                               class="pl-11 pr-3 py-1.5 block w-full text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-gray-100 disabled:text-gray-400 font-mono"
+                               placeholder="Unlimited">
+                      </div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox"
+                               [checked]="roleLimitsMap[tx.type]?.unlimited"
+                               (change)="toggleRoleUnlimited(tx.type)"
+                               class="w-4 h-4 accent-emerald-600 cursor-pointer rounded">
+                        <span class="text-xs font-medium text-gray-700">No Limit</span>
+                      </label>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: User Specific Overrides -->
+        <div *ngIf="doaActiveTab === 'USER'">
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 text-sm text-blue-900 flex items-start gap-3">
+            <mat-icon class="text-blue-600 mt-0.5">info</mat-icon>
+            <div>
+              <span class="font-bold">User Override Principle:</span> Custom user limits take precedence over the role's default ceiling.
+              If "Override Role Default" is unchecked for a transaction, the user inherits the standard role ceiling.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <!-- User Picker -->
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Select User</p>
+              <div class="flex flex-col gap-1.5 max-h-[500px] overflow-y-auto pr-1">
+                <button *ngFor="let u of users" (click)="selectDoaUser(u)"
+                        class="text-left px-3 py-2.5 rounded-lg text-sm border transition-colors"
+                        [ngClass]="selectedDoaUserId === u.id
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm'
+                          : 'border-gray-200 text-gray-700 hover:bg-gray-50'">
+                  <div class="font-bold text-sm truncate">{{ u.fullName }}</div>
+                  <div class="text-xs text-gray-500 flex justify-between mt-0.5">
+                    <span>{{ u.username }}</span>
+                    <span class="font-medium text-emerald-700">{{ u.role?.name || 'USER' }}</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Overrides Configuration Table -->
+            <div class="md:col-span-3">
+              <div *ngIf="!selectedDoaUserId" class="py-16 text-center text-gray-400 border border-dashed rounded-xl">
+                <mat-icon class="text-4xl text-gray-300">person_search</mat-icon>
+                <p class="text-sm font-semibold mt-2">Select a user on the left to configure custom financial authorization limits</p>
+              </div>
+
+              <div *ngIf="selectedDoaUserId">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-gray-100">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h4 class="font-bold text-gray-800 text-lg">{{ selectedDoaUser?.fullName }}</h4>
+                      <span class="role-badge">{{ selectedDoaUser?.role?.name || 'USER' }}</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ selectedDoaUser?.email }} ({{ selectedDoaUser?.username }})</p>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <button (click)="resetUserDoaLimits()" [disabled]="savingDoa"
+                            class="px-3 py-1.5 border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold rounded-lg transition-colors flex items-center gap-1">
+                      <mat-icon style="font-size: 16px; width: 16px; height: 16px;">restart_alt</mat-icon>
+                      Reset to Role Defaults
+                    </button>
+                    <button (click)="saveUserDoaLimits()" [disabled]="!userLimitsPendingChanges || savingDoa"
+                            class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-bold rounded-lg transition-colors flex items-center gap-1.5">
+                      <mat-icon style="font-size: 18px; width: 18px; height: 18px;">save</mat-icon>
+                      Save User Limits
+                    </button>
+                  </div>
+                </div>
+
+                <div *ngIf="loadingDoa" class="py-12 text-center text-gray-400">
+                  <mat-icon class="animate-spin text-2xl">sync</mat-icon>
+                  <p class="text-sm mt-2">Loading user limits...</p>
+                </div>
+
+                <div *ngIf="!loadingDoa" class="border border-gray-200 rounded-xl overflow-hidden">
+                  <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                      <tr>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Transaction Type</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Override?</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Authorized Ceiling</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">No Limit</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Active Source</th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-100">
+                      <tr *ngFor="let eff of userLimits" class="hover:bg-gray-50 transition-colors">
+                        <td class="px-4 py-3">
+                          <div class="font-semibold text-gray-800 text-sm">{{ eff.displayName }}</div>
+                          <div class="text-xs text-gray-500">{{ eff.description }}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox"
+                                   [checked]="userLimitsMap[eff.transactionType]?.override"
+                                   (change)="toggleUserOverride(eff.transactionType)"
+                                   class="w-4 h-4 accent-blue-600 cursor-pointer rounded">
+                            <span class="text-xs font-semibold"
+                                  [ngClass]="userLimitsMap[eff.transactionType]?.override ? 'text-blue-700' : 'text-gray-400'">
+                              Custom
+                            </span>
+                          </label>
+                        </td>
+                        <td class="px-4 py-3">
+                          <div *ngIf="!userLimitsMap[eff.transactionType]?.override" class="text-xs text-gray-500 italic py-1.5">
+                            Inheriting: <span class="font-semibold not-italic text-gray-700">{{ formatLimitDisplay(eff) }}</span>
+                          </div>
+                          <div *ngIf="userLimitsMap[eff.transactionType]?.override" class="relative rounded-md shadow-sm w-48">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 text-xs font-bold">
+                              ETB
+                            </span>
+                            <input type="number"
+                                   [disabled]="userLimitsMap[eff.transactionType]?.unlimited ?? false"
+                                   [ngModel]="userLimitsMap[eff.transactionType]?.maxAmount"
+                                   (ngModelChange)="onUserAmountModelChange(eff.transactionType, $event)"
+                                   class="pl-11 pr-3 py-1.5 block w-full text-sm border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-400 font-mono font-semibold"
+                                   placeholder="Unlimited">
+                          </div>
+                        </td>
+                        <td class="px-4 py-3">
+                          <label *ngIf="userLimitsMap[eff.transactionType]?.override" class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox"
+                                   [checked]="userLimitsMap[eff.transactionType]?.unlimited"
+                                   (change)="toggleUserUnlimited(eff.transactionType)"
+                                   class="w-4 h-4 accent-blue-600 cursor-pointer rounded">
+                            <span class="text-xs font-medium text-gray-700">No Limit</span>
+                          </label>
+                          <span *ngIf="!userLimitsMap[eff.transactionType]?.override" class="text-gray-300">—</span>
+                        </td>
+                        <td class="px-4 py-3">
+                          <span class="text-[11px] px-2 py-0.5 rounded-full border font-bold"
+                                [ngClass]="getSourceBadgeClass(eff.source)">
+                            {{ getSourceDisplayName(eff.source) }}
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: My Active Limits -->
+        <div *ngIf="doaActiveTab === 'MY_LIMITS'">
+          <div class="mb-4">
+            <h4 class="font-bold text-gray-800 text-base">My Current Financial Ceilings</h4>
+            <p class="text-xs text-gray-500">
+              Transactions exceeding your authorized ceiling will require supervisory approval or delegation.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div *ngFor="let limit of myLimits"
+                 class="p-4 rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow transition-shadow flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-start mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-gray-600">{{ limit.displayName }}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold"
+                        [ngClass]="getSourceBadgeClass(limit.source)">
+                    {{ getSourceDisplayName(limit.source) }}
+                  </span>
+                </div>
+                <p class="text-xs text-gray-500 mb-3">{{ limit.description }}</p>
+              </div>
+
+              <div class="pt-3 border-t border-gray-100 flex items-baseline justify-between">
+                <span class="text-xs text-gray-400 font-semibold">Authorized Max:</span>
+                <span class="text-base font-extrabold"
+                      [ngClass]="limit.unlimited ? 'text-purple-600' : 'text-emerald-700'">
+                  {{ formatLimitDisplay(limit) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>

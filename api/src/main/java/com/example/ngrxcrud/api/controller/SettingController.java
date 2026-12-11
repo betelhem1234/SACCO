@@ -28,6 +28,7 @@ public class SettingController {
     @PutMapping
     public Map<String, String> updateSettings(@RequestBody Map<String, String> settings) {
         validateAndFixTransferFeeSettings(settings);
+        validateDividendSettings(settings);
         for (Map.Entry<String, String> entry : settings.entrySet()) {
             Setting existing = settingRepository.findByKey(entry.getKey()).orElse(null);
             Setting s = existing != null ? existing : new Setting();
@@ -77,6 +78,28 @@ public class SettingController {
         }
         if (account == null || account.isBlank()) {
             throw badRequest("Select the revenue account credited for transfer service fees");
+        }
+    }
+
+    private boolean includesDividendPctKeys(Map<String, String> s) {
+        return s.containsKey("dividend_member_percentage")
+                || s.containsKey("dividend_reservation_percentage")
+                || s.containsKey("dividend_additional_percentage");
+    }
+
+    private void validateDividendSettings(Map<String, String> s) {
+        if (!includesDividendPctKeys(s)) return;
+
+        double memberPct = parse(s.getOrDefault("dividend_member_percentage", "0"));
+        double reservationPct = parse(s.getOrDefault("dividend_reservation_percentage", "0"));
+        double additionalPct = parse(s.getOrDefault("dividend_additional_percentage", "0"));
+
+        if (memberPct < 0 || reservationPct < 0 || additionalPct < 0) {
+            throw badRequest("Distribution percentages cannot be negative");
+        }
+        if (Math.abs(memberPct + reservationPct + additionalPct - 100) > 0.01) {
+            throw badRequest("Distribution percentages must sum to exactly 100% (current total: "
+                    + (memberPct + reservationPct + additionalPct) + "%)");
         }
     }
 

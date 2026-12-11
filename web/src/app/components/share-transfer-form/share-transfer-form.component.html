@@ -2,61 +2,96 @@
   <div class="px-6 py-5 flex items-center gap-3"
        style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">
     <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(255,255,255,0.15)">
-      <span class="material-icons text-white" style="font-size:20px">precision_manufacturing</span>
+      <span class="material-icons text-white" style="font-size:20px">swap_horiz</span>
     </div>
     <div>
-      <h2 class="text-white font-bold text-base m-0">{{ editMode ? 'Edit Share Transfer' : 'New Share Transfer' }}</h2>
-      <p class="text-xs m-0" style="color:#ddd6fe">Transfer shares between members</p>
+      <h2 class="text-white font-bold text-base m-0">New Share Transfer</h2>
+      <p class="text-xs m-0" style="color:#ddd6fe">Select units per share row to transfer</p>
     </div>
   </div>
 
-  <mat-dialog-content class="px-6 py-5">
-    <form [formGroup]="form" class="flex flex-col gap-3">
-
-      <p class="text-xs font-semibold uppercase tracking-wide mb-1" style="color:#8b5cf6">Source Member</p>
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Select Source Member</mat-label>
-        <mat-select formControlName="sourceMemberId" required>
-          <mat-option *ngFor="let m of members" [value]="m.id">
-            {{ m.fullName }} ({{ m.idNumbe || m.memberid || 'No ID' }})
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <div class="border-t border-gray-100 my-1"></div>
-
-      <p class="text-xs font-semibold uppercase tracking-wide mb-1" style="color:#8b5cf6">Destination Member</p>
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Select Destination Member</mat-label>
-        <mat-select formControlName="destinationMemberId" required>
-          <mat-option *ngFor="let m of members" [value]="m.id">
-            {{ m.fullName }} ({{ m.idNumbe || m.memberid || 'No ID' }})
-          </mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <div class="border-t border-gray-100 my-1"></div>
+  <mat-dialog-content class="px-6 py-5" style="max-height:80vh">
+    <form [formGroup]="form" class="flex flex-col gap-4">
 
       <div class="flex gap-3">
         <mat-form-field appearance="outline" class="w-1/2">
-          <mat-label>Units</mat-label>
-          <input matInput type="number" formControlName="units" required placeholder="0" />
+          <mat-label>Source Member</mat-label>
+          <mat-select formControlName="sourceMemberId" required>
+            <mat-option *ngFor="let m of members" [value]="m.id">
+              {{ m.fullName }} ({{ m.idNumbe || m.memberid || 'No ID' }})
+            </mat-option>
+          </mat-select>
         </mat-form-field>
+
         <mat-form-field appearance="outline" class="w-1/2">
-          <mat-label>Total Amount (ETB)</mat-label>
-          <input matInput type="number" formControlName="totalAmount" required placeholder="0.00" />
+          <mat-label>Destination Member</mat-label>
+          <mat-select formControlName="destinationMemberId" required>
+            <mat-option *ngFor="let m of members" [value]="m.id">
+              {{ m.fullName }} ({{ m.idNumbe || m.memberid || 'No ID' }})
+            </mat-option>
+          </mat-select>
         </mat-form-field>
       </div>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>FTP Reference</mat-label>
-        <input matInput formControlName="ftp" required />
-      </mat-form-field>
+      <!-- Share Rows Table -->
+      <div *ngIf="form.get('sourceMemberId')?.value">
+        <p class="text-xs font-semibold uppercase tracking-wide mb-2" style="color:#8b5cf6">
+          Source Member's Shares — Enter units to transfer per row
+        </p>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Date</mat-label>
-        <input matInput type="date" formControlName="transferDate" required />
-      </mat-form-field>
+        <div *ngIf="loadingShares" class="text-center py-4 text-gray-400 text-sm">Loading shares...</div>
+
+        <div *ngIf="!loadingShares && shareRows.length === 0"
+             class="text-center py-4 text-gray-400 text-sm border border-dashed border-gray-200 rounded-lg">
+          No posted shares found for this member.
+        </div>
+
+        <div *ngIf="!loadingShares && shareRows.length > 0"
+             class="border border-gray-200 rounded-lg overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Purchase Date</th>
+                <th class="px-3 py-2 text-right text-xs font-semibold text-gray-500 uppercase">Units</th>
+                <th class="px-3 py-2 text-right text-xs font-semibold text-gray-500 uppercase">Amount (ETB)</th>
+                <th class="px-3 py-2 text-right text-xs font-semibold text-gray-500 uppercase">Transfer Units</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of shareRows" class="border-t border-gray-100 hover:bg-gray-50">
+                <td class="px-3 py-2 text-gray-700">{{ row.purchase.purchaseDate | date:'dd/MM/yyyy' }}</td>
+                <td class="px-3 py-2 text-right text-gray-700">{{ row.purchase.units | number:'1.0-2' }}</td>
+                <td class="px-3 py-2 text-right text-gray-700">{{ row.purchase.totalAmount | number:'1.2-2' }}</td>
+                <td class="px-3 py-2 text-right">
+                  <input type="number" min="0" [max]="row.maxUnits" step="1"
+                    [value]="row.unitsToTransfer"
+                    (input)="onUnitsChange(row, $any($event.target).value)"
+                    class="w-20 border border-gray-300 rounded px-2 py-1 text-right text-sm focus:outline-none focus:border-purple-500">
+                </td>
+              </tr>
+            </tbody>
+            <tfoot class="bg-purple-50 border-t-2 border-purple-200">
+              <tr>
+                <td class="px-3 py-2 font-semibold text-gray-700">Totals to Transfer</td>
+                <td class="px-3 py-2 text-right font-bold text-purple-700">{{ totalUnits | number:'1.0-2' }}</td>
+                <td class="px-3 py-2 text-right font-bold text-purple-700">{{ totalAmount | number:'1.2-2' }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <mat-form-field appearance="outline" class="w-1/2">
+          <mat-label>FTP Reference</mat-label>
+          <input matInput formControlName="ftp" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-1/2">
+          <mat-label>Date</mat-label>
+          <input matInput type="date" formControlName="transferDate" required />
+        </mat-form-field>
+      </div>
 
       <mat-form-field appearance="outline" class="w-full">
         <mat-label>Remark</mat-label>
@@ -67,10 +102,11 @@
 
   <mat-dialog-actions align="end" class="px-6 py-4" style="border-top:1px solid #e2e8f0">
     <button mat-button (click)="onCancel()" style="color:#64748b;font-weight:500">Cancel</button>
-    <button [disabled]="!form.valid" (click)="submit()"
+    <button [disabled]="!form.valid || submitting || totalUnits <= 0"
+            (click)="submit()"
             class="px-5 py-2 rounded-xl text-sm font-semibold border-0 cursor-pointer ml-2 transition-all"
             style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:white;box-shadow:0 4px 12px rgba(139,92,246,0.35)">
-      {{ editMode ? 'Update Transfer' : 'Record Transfer' }}
+      {{ submitting ? 'Transferring...' : 'Record Transfer' }}
     </button>
   </mat-dialog-actions>
 </div>

@@ -1,6 +1,7 @@
-import { Component, Inject, OnInit, Optional } from '@angular/core';
+import { Component, Inject, OnInit, Optional, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
+import { ToastService } from '../../services/toast.service';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -36,6 +37,7 @@ import { SettingsService } from '../../services/settings.service';
   styleUrls: ['./transfer-form.component.css']
 })
 export class TransferFormComponent implements OnInit {
+  private toastService = inject(ToastService);
   form!: FormGroup;
   editMode = false;
   members$!: Observable<Member[]>;
@@ -119,11 +121,11 @@ export class TransferFormComponent implements OnInit {
     if (this.feePayable) {
       feeSource = v.feeSource || '';
       if (feeSource !== 'SAVING' && feeSource !== 'BANK') {
-        window.alert('Choose where the transfer service fee is paid from (saving or bank).');
+        this.toastService.showError('Choose where the transfer service fee is paid from (saving or bank).');
         return;
       }
       if (feeSource === 'BANK' && !v.bankId) {
-        window.alert('Select the bank account used to pay the service fee.');
+        this.toastService.showError('Select the bank account used to pay the service fee.');
         return;
       }
       bankId = feeSource === 'BANK' ? v.bankId : '';

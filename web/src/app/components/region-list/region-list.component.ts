@@ -66,7 +66,7 @@ export class RegionListComponent implements OnInit, AfterViewInit {
 
   onDelete(r: LookupItem) {
     if (!r.id) return;
-    if (confirm(`Delete region "${r.name}"? This cannot be undone.`)) {
+    {
       this.store.dispatch(deleteRegion({ id: r.id }));
     }
   }

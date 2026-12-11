@@ -1,5 +1,6 @@
 package com.example.ngrxcrud.api.model;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -9,6 +10,7 @@ import lombok.ToString;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "members")
@@ -18,23 +20,46 @@ import java.util.List;
 @ToString(exclude = {"beneficiaries", "referrals"})
 public class Member {
     @Id
-    @GeneratedValue(strategy = jakarta.persistence.GenerationType.UUID)
-    private java.util.UUID id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
+    @Column(name = "id_number")
     @JsonProperty("memberid")
-    private String idNumbe;
+    @JsonAlias({"idNumbe", "idNumber"})
+    private String idNumber;
+
+    @Column(name = "full_name", nullable = false)
     private String fullName;
+
     private String email;
     private String phone;
+
+    @Column(name = "birth_date")
     private Long birthDate;
+
+    @Column(name = "is_male")
     @JsonProperty("is_male")
+    @JsonAlias({"isMale"})
     private Boolean isMale;
+
+    @Column(name = "member_type")
     @JsonProperty("member_type")
+    @JsonAlias({"memberType"})
     private Integer memberType;
-    private Integer membersipStatus;
+
+    @Column(name = "membership_status")
+    @JsonProperty("membershipStatus")
+    @JsonAlias({"membersipStatus", "membership_status"})
+    private Integer membershipStatus;
+
+    @Column(name = "branch_id")
     @JsonProperty("branch_id")
-    private java.util.UUID branchId;
+    @JsonAlias({"branchId"})
+    private UUID branchId;
+
+    @Column(name = "registration_date")
     @JsonProperty("registrationDate")
+    @JsonAlias({"reg_date", "membership_date"})
     private Long registrationDate;
 
     private String mother_name;
@@ -43,8 +68,8 @@ public class Member {
     private String address;
     private Long membership_date;
     private Long reg_date;
-    private java.util.UUID state_id;
-    private java.util.UUID subcity;
+    private UUID state_id;
+    private UUID subcity;
     private String woreda;
     private String house_no;
     private String kebele;
@@ -52,11 +77,11 @@ public class Member {
     private String work_address;
     private String fayda_id_no;
     private String id_no;
-    private java.util.UUID education_id;
+    private UUID education_id;
     private Boolean is_company;
     private Boolean is_employee;
     private Boolean is_member;
-    private java.util.UUID parent_id;
+    private UUID parent_id;
     private Integer family_size;
     private Integer age;
     private String nationality;
@@ -77,7 +102,7 @@ public class Member {
     private Integer membership_type;
     private Integer marital_status;
     private String login_id;
-    private java.util.UUID referral;
+    private UUID referral;
 
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonProperty("beneficiaries")
@@ -86,4 +111,21 @@ public class Member {
     @OneToMany(mappedBy = "member", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonProperty("referal_members")
     private List<MemberReferral> referrals = new ArrayList<>();
+
+    // Backward compatibility helper methods
+    public String getIdNumbe() {
+        return idNumber;
+    }
+
+    public void setIdNumbe(String idNumbe) {
+        this.idNumber = idNumbe;
+    }
+
+    public Integer getMembersipStatus() {
+        return membershipStatus;
+    }
+
+    public void setMembersipStatus(Integer membersipStatus) {
+        this.membershipStatus = membersipStatus;
+    }
 }

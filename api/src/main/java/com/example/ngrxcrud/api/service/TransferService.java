@@ -16,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.ngrxcrud.api.model.ApprovalTransactionType;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Service
@@ -41,6 +43,10 @@ public class TransferService {
     private SettingRepository settingRepository;
     @Autowired
     private JournalEntryService journalEntryService;
+    @Autowired
+    private NotificationService notificationService;
+    @Autowired(required = false)
+    private ApprovalLimitService approvalLimitService;
 
     // ─── Settings lookup ─────────────────────────────────────────────────────
 
@@ -108,6 +114,15 @@ public class TransferService {
      */
     @Transactional
     public Transfer createTransfer(Transfer transfer) {
+        return createTransfer(transfer, null);
+    }
+
+    /**
+     * Creates a transfer, recording who requested it. When the transfer awaits
+     * approval every user with TRANSFER_APPROVE is notified.
+     */
+    @Transactional
+    public Transfer createTransfer(Transfer transfer, UUID requestedBy) {
         TransferStatus status;
         double fee = computeFee(transfer.getAmount() != null ? transfer.getAmount() : 0);
         transfer.setServiceFee(fee > 0 ? fee : 0);
@@ -121,6 +136,7 @@ public class TransferService {
         if (transfer.getCreatedAt() == null) {
             transfer.setCreatedAt(System.currentTimeMillis());
         }
+        transfer.setRequestedBy(requestedBy);
         transfer.setStatus(status);
         if (fee <= 0 || !requiresServiceFee()) {
             transfer.setFeeSource(TransferFeeSource.NONE);
@@ -132,6 +148,11 @@ public class TransferService {
         if (TransferStatus.resolve(saved.getStatus()).postsToLedger()) {
             validateBalance(saved, saved.getAmount());
             postToLedger(saved, saved.getDate());
+        } else if (TransferStatus.PENDING.equals(saved.getStatus())) {
+            notificationService.notifyApprovers("TRANSFER_APPROVE", "TRANSFER_PENDING",
+                    "Transfer pending approval",
+                    "A transfer of " + saved.getAmount() + " was requested and needs your approval.",
+                    "TRANSFER", saved.getId());
         }
         return saved;
     }
@@ -251,10 +272,25 @@ public class TransferService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "The transfer service fee must be paid before the transfer can be approved");
         }
+        if (approvalLimitService != null && approvedBy != null) {
+            BigDecimal amt = BigDecimal.valueOf(transfer.getAmount());
+            approvalLimitService.validateLimit(approvedBy,
+                    ApprovalTransactionType.TRANSFER_APPROVE,
+                    amt, transfer.getId().toString(), null);
+        }
         transfer.setStatus(TransferStatus.APPROVED);
         transfer.setApprovedBy(approvedBy);
         transfer.setApprovedAt(System.currentTimeMillis());
-        return transferRepository.save(transfer);
+        Transfer saved = transferRepository.save(transfer);
+        notificationService.notifyUser(saved.getRequestedBy(), "TRANSFER_APPROVED",
+                "Transfer approved",
+                "The transfer of " + saved.getAmount() + " requested by you was approved.",
+                "TRANSFER", saved.getId());
+        notificationService.notifyApprovers("TRANSFER_EXECUTE", "TRANSFER_APPROVED",
+                "Transfer approved - ready for execution",
+                "A transfer of " + saved.getAmount() + " was approved and is ready to be executed.",
+                "TRANSFER", saved.getId());
+        return saved;
     }
 
     /**
@@ -271,6 +307,12 @@ public class TransferService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Only approved or fee-paid transfers can be executed");
         }
+        if (approvalLimitService != null && executedBy != null) {
+            BigDecimal amt = BigDecimal.valueOf(transfer.getAmount());
+            approvalLimitService.validateLimit(executedBy,
+                    ApprovalTransactionType.TRANSFER_EXECUTE,
+                    amt, transfer.getId().toString(), null);
+        }
         long now = System.currentTimeMillis();
         transfer.setStatus(TransferStatus.POSTED);
         transfer.setExecutedBy(executedBy);
@@ -278,11 +320,28 @@ public class TransferService {
         Transfer saved = transferRepository.save(transfer);
         validateBalance(saved, saved.getAmount());
         postToLedger(saved, now);
+        notificationService.notifyUser(saved.getRequestedBy(), "TRANSFER_EXECUTED",
+                "Transfer completed",
+                "The transfer of " + saved.getAmount() + " requested by you was executed.",
+                "TRANSFER", saved.getId());
+        notificationService.notifyUser(saved.getApprovedBy(), "TRANSFER_EXECUTED",
+                "Transfer completed",
+                "The transfer of " + saved.getAmount() + " approved by you has been executed.",
+                "TRANSFER", saved.getId());
+        notificationService.notifyApprovers("TRANSFER_APPROVE", "TRANSFER_EXECUTED",
+                "Transfer completed",
+                "Transfer of " + saved.getAmount() + " has been executed.",
+                "TRANSFER", saved.getId());
         return saved;
     }
 
     @Transactional
     public Transfer rejectTransfer(UUID id) {
+        return rejectTransfer(id, null);
+    }
+
+    @Transactional
+    public Transfer rejectTransfer(UUID id, UUID rejectedBy) {
         Transfer transfer = getTransfer(id);
         TransferStatus status = TransferStatus.resolve(transfer.getStatus());
         if (!status.canReject()) {
@@ -290,7 +349,14 @@ public class TransferService {
                     "Only PENDING or fee-paid transfers can be rejected");
         }
         transfer.setStatus(TransferStatus.REJECTED);
-        return transferRepository.save(transfer);
+        transfer.setRejectedBy(rejectedBy);
+        transfer.setRejectedAt(System.currentTimeMillis());
+        Transfer saved = transferRepository.save(transfer);
+        notificationService.notifyUser(saved.getRequestedBy(), "TRANSFER_REJECTED",
+                "Transfer rejected",
+                "The transfer of " + saved.getAmount() + " requested by you was rejected.",
+                "TRANSFER", saved.getId());
+        return saved;
     }
 
     private Transfer getTransfer(UUID id) {

@@ -1,0 +1,219 @@
+<div class="statement-container p-4 bg-gray-100 min-h-screen">
+  <!-- Filters (Hidden on print) -->
+  <div class="no-print bg-white p-4 rounded-xl shadow mb-6 flex flex-wrap gap-4 items-end">
+    <div>
+      <label class="block text-xs font-bold text-gray-600 mb-1">Statement Period Start</label>
+      <input type="date" [(ngModel)]="startDate" class="px-3 py-1.5 border rounded-lg text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-gray-600 mb-1">Statement Period End</label>
+      <input type="date" [(ngModel)]="endDate" class="px-3 py-1.5 border rounded-lg text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-gray-600 mb-1">Transaction Filter</label>
+      <select [(ngModel)]="filterType" class="px-3 py-1.5 border rounded-lg text-sm">
+        <option value="ALL">All Sections</option>
+        <option value="SHARES">Shares Only</option>
+        <option value="SAVINGS">Savings Only</option>
+        <option value="LOANS">Loans Only</option>
+      </select>
+    </div>
+    <button (click)="loadStatement()" class="px-4 py-1.5 bg-blue-600 text-white rounded-lg font-bold text-sm hover:bg-blue-700 transition">
+      Refresh Data
+    </button>
+    <button (click)="printStatement()" class="ml-auto px-4 py-1.5 bg-gray-800 text-white rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-gray-900 transition">
+      <span class="material-icons text-sm">print</span> Print Statement
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-12 text-gray-500 font-bold">
+    Loading statement data...
+  </div>
+  
+  <div *ngIf="error" class="text-center py-12 text-red-500 font-bold">
+    {{ error }}
+  </div>
+
+  <!-- Statement Document -->
+  <div *ngIf="!loading && !error && statementData" class="statement-doc bg-white shadow-xl max-w-4xl mx-auto p-8 lg:p-12">
+    <!-- Header -->
+    <div class="text-center border-b-2 border-blue-900 pb-6 mb-6">
+      <img *ngIf="getCompanyLogo()" [src]="getCompanyLogo()" class="h-16 mx-auto mb-2 object-contain">
+      <h1 class="text-2xl font-black text-blue-900 uppercase tracking-wide">{{ getCompanyName() }}</h1>
+      <p class="text-sm text-gray-600 mt-1">
+        <ng-container *ngIf="getCompanyAddress()">{{ getCompanyAddress() }}</ng-container>
+        <ng-container *ngIf="getCompanyPhones()"> | Phone: {{ getCompanyPhones() }}</ng-container>
+        <ng-container *ngIf="getCompanyEmail()"> | Email: {{ getCompanyEmail() }}</ng-container>
+        <ng-container *ngIf="getCompanyWebsite()"> | Website: {{ getCompanyWebsite() }}</ng-container>
+      </p>
+      <h2 class="text-xl font-bold text-blue-800 mt-6 uppercase tracking-wider">Member Account Statement</h2>
+    </div>
+
+    <!-- Member Info Grid -->
+    <div class="grid grid-cols-2 gap-4 text-sm mb-8 bg-blue-50 p-4 rounded-lg">
+      <div>
+        <div class="mb-1"><span class="font-bold text-gray-700">Statement Date:</span> {{ today | date:'mediumDate' }}</div>
+        <div class="mb-1"><span class="font-bold text-gray-700">Statement Period:</span> {{ startDate ? (startDate | date:'mediumDate') : 'Beginning' }} &ndash; {{ endDate ? (endDate | date:'mediumDate') : 'Present' }}</div>
+        <div><span class="font-bold text-gray-700">Status:</span> {{ statementData.member.status }}</div>
+      </div>
+      <div>
+        <div class="mb-1"><span class="font-bold text-gray-700">Full Name:</span> {{ statementData.member.fullName }}</div>
+        <div><span class="font-bold text-gray-700">Member ID:</span> {{ statementData.member.memberNumber }}</div>
+      </div>
+    </div>
+
+    <!-- 1. Shares -->
+    <div *ngIf="filterType === 'ALL' || filterType === 'SHARES'" class="mb-8 page-break-inside-avoid">
+      <h3 class="text-lg font-bold text-blue-800 border-b border-blue-200 pb-1 mb-3">1. MEMBER SHARES SUMMARY</h3>
+      <table class="w-full text-sm text-left border-collapse border border-gray-300">
+        <thead class="bg-blue-900 text-white">
+          <tr>
+            <th class="border border-gray-300 px-3 py-2">Date</th>
+            <th class="border border-gray-300 px-3 py-2">Transaction Details</th>
+            <th class="border border-gray-300 px-3 py-2">Reference</th>
+            <th class="border border-gray-300 px-3 py-2 text-right">Qty</th>
+            <th class="border border-gray-300 px-3 py-2 text-right">Price (ETB)</th>
+            <th class="border border-gray-300 px-3 py-2 text-right">Total (ETB)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let tx of statementData.shares.transactions">
+            <td class="border border-gray-300 px-3 py-1.5">{{ tx.date | date:'dd/MM/yyyy' }}</td>
+            <td class="border border-gray-300 px-3 py-1.5">{{ tx.description }}</td>
+            <td class="border border-gray-300 px-3 py-1.5">{{ tx.reference }}</td>
+            <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.quantity | number:'1.2-2' }}</td>
+            <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.price | number:'1.2-2' }}</td>
+            <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.total | number:'1.2-2' }}</td>
+          </tr>
+          <tr class="bg-blue-50 font-bold">
+            <td colspan="3" class="border border-gray-300 px-3 py-2 text-blue-900">Closing Share Balance</td>
+            <td class="border border-gray-300 px-3 py-2 text-right text-blue-900">{{ statementData.shares.closingQuantity | number:'1.2-2' }}</td>
+            <td class="border border-gray-300 px-3 py-2"></td>
+            <td class="border border-gray-300 px-3 py-2 text-right text-blue-900">{{ statementData.shares.closingBalance | number:'1.2-2' }} ETB</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. Savings -->
+    <div *ngIf="filterType === 'ALL' || filterType === 'SAVINGS'" class="mb-8">
+      <h3 class="text-lg font-bold text-blue-800 border-b border-blue-200 pb-1 mb-3">2. SAVINGS &amp; DEPOSITS ACCOUNTS</h3>
+      
+      <div *ngFor="let saving of statementData.savings; let i = index" class="mb-6 page-break-inside-avoid">
+        <p class="font-bold text-gray-800 mb-2">{{ getAlphabetLetter(i) }}. {{ saving.savingTypeName }} <span class="text-gray-500 font-normal italic" *ngIf="saving.monthlyContribution > 0">— Monthly Contribution Rate: {{ saving.monthlyContribution | number:'1.2-2' }} ETB</span></p>
+        <table class="w-full text-sm text-left border-collapse border border-gray-300">
+          <thead class="bg-blue-600 text-white">
+            <tr>
+              <th class="border border-gray-300 px-3 py-2">Date</th>
+              <th class="border border-gray-300 px-3 py-2">Description</th>
+              <th class="border border-gray-300 px-3 py-2">Ref No.</th>
+              <th class="border border-gray-300 px-3 py-2 text-right">Deposit (ETB)</th>
+              <th class="border border-gray-300 px-3 py-2 text-right">Withdrawal (ETB)</th>
+              <th class="border border-gray-300 px-3 py-2 text-right">Balance (ETB)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tx of saving.transactions">
+              <td class="border border-gray-300 px-3 py-1.5">{{ tx.date | date:'dd/MM/yyyy' }}</td>
+              <td class="border border-gray-300 px-3 py-1.5">{{ tx.description }}</td>
+              <td class="border border-gray-300 px-3 py-1.5">{{ tx.reference }}</td>
+              <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.deposit > 0 ? (tx.deposit | number:'1.2-2') : '-' }}</td>
+              <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.withdrawal > 0 ? (tx.withdrawal | number:'1.2-2') : '-' }}</td>
+              <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.balance | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="bg-gray-100 font-bold">
+              <td colspan="3" class="border border-gray-300 px-3 py-2 text-gray-800">Current Total Deposits</td>
+              <td class="border border-gray-300 px-3 py-2"></td>
+              <td class="border border-gray-300 px-3 py-2"></td>
+              <td class="border border-gray-300 px-3 py-2 text-right text-gray-800">{{ saving.closingBalance | number:'1.2-2' }} ETB</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. Loans -->
+    <div *ngIf="filterType === 'ALL' || filterType === 'LOANS'" class="mb-8">
+      <h3 class="text-lg font-bold text-blue-800 border-b border-blue-200 pb-1 mb-3">3. LOAN ACCOUNTS SUMMARY</h3>
+      
+      <div *ngIf="statementData.loans.length === 0" class="text-sm text-gray-500 italic">No active loan accounts.</div>
+
+      <div *ngFor="let loan of statementData.loans; let i = index" class="mb-6 page-break-inside-avoid">
+        <p class="font-bold text-gray-800">Loan 0{{ i+1 }}: {{ loan.loanName }} ({{ loan.status }})</p>
+        <p class="text-sm text-gray-600 mb-2">
+          Approved: {{ loan.approvedAmount | number:'1.2-2' }} ETB | 
+          Interest: {{ loan.interestRate | number:'1.2-2' }}% p.a. | 
+          Term: {{ loan.termMonths }} Months
+        </p>
+        
+        <table class="w-full text-sm text-left border-collapse border border-gray-300 mb-2">
+          <thead class="bg-red-700 text-white">
+            <tr>
+              <th class="border border-gray-300 px-3 py-2">Date</th>
+              <th class="border border-gray-300 px-3 py-2">Description</th>
+              <th class="border border-gray-300 px-3 py-2">Ref No.</th>
+              <th class="border border-gray-300 px-3 py-2 text-right">Principal Paid (ETB)</th>
+              <th class="border border-gray-300 px-3 py-2 text-right">Interest Paid (ETB)</th>
+              <th class="border border-gray-300 px-3 py-2 text-right">Loan Balance (ETB)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tx of loan.transactions">
+              <td class="border border-gray-300 px-3 py-1.5">{{ tx.date | date:'dd/MM/yyyy' }}</td>
+              <td class="border border-gray-300 px-3 py-1.5">{{ tx.description }}</td>
+              <td class="border border-gray-300 px-3 py-1.5">{{ tx.reference }}</td>
+              <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.principalPaid > 0 ? (tx.principalPaid | number:'1.2-2') : '0.00' }}</td>
+              <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.interestPaid > 0 ? (tx.interestPaid | number:'1.2-2') : '0.00' }}</td>
+              <td class="border border-gray-300 px-3 py-1.5 text-right">{{ tx.loanBalance | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="bg-gray-100 font-bold">
+              <td colspan="5" class="border border-gray-300 px-3 py-2 text-gray-800">Outstanding Balance</td>
+              <td class="border border-gray-300 px-3 py-2 text-right text-gray-800">{{ loan.outstandingBalance | number:'1.2-2' }} ETB</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="text-sm font-semibold text-gray-700">Loan Status: Current (No Arrears) | Guarantor Liability: {{ loan.guarantorLiability }}</p>
+      </div>
+    </div>
+
+    <!-- 4. Consolidation Summary -->
+    <div *ngIf="filterType === 'ALL'" class="mb-12 page-break-inside-avoid">
+      <h3 class="text-lg font-bold text-blue-800 border-b border-blue-200 pb-1 mb-3">4. FINANCIAL CONSOLIDATION SUMMARY</h3>
+      <table class="w-full text-sm text-left border-collapse">
+        <tbody>
+          <tr class="bg-gray-50 border-b">
+            <td class="px-4 py-3 font-bold text-gray-700">Total Assets (Shares + Savings):</td>
+            <td class="px-4 py-3 text-right font-medium">{{ statementData.consolidation.totalAssets | number:'1.2-2' }} ETB</td>
+          </tr>
+          <tr class="bg-white border-b">
+            <td class="px-4 py-3 font-bold text-gray-700">Total Liabilities (Outstanding Loans):</td>
+            <td class="px-4 py-3 text-right font-medium">{{ statementData.consolidation.totalLiabilities | number:'1.2-2' }} ETB</td>
+          </tr>
+          <tr class="bg-blue-50 font-bold border-b border-blue-100">
+            <td class="px-4 py-3 text-blue-900">Net Worth in SACCO:</td>
+            <td class="px-4 py-3 text-right text-blue-900">{{ statementData.consolidation.netWorth | number:'1.2-2' }} ETB</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Signatures & Disclaimer -->
+    <div class="mt-16 pt-8 page-break-inside-avoid">
+      <div class="grid grid-cols-2 gap-12 text-sm text-gray-800 mb-12">
+        <div>
+          <p class="mb-8">Prepared By: ___________________________</p>
+          <p class="text-gray-500">(SACCO Officer)</p>
+        </div>
+        <div>
+          <p class="mb-8">Checked By: ___________________________</p>
+          <p class="text-gray-500">(Internal Auditor / Credit Manager)</p>
+        </div>
+      </div>
+      
+      <p class="text-xs text-gray-400 italic">
+        Disclaimer: This statement is generated electronically. In case of any discrepancies, please notify the SACCO management within 15 days of receipt.
+      </p>
+    </div>
+
+  </div>
+</div>

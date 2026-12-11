@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
 import { map, mergeMap, catchError, tap, switchMap } from 'rxjs/operators';
@@ -17,6 +18,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class SharePurchasesEffects {
+    private toastService = inject(ToastService);
     private actions$ = inject(Actions);
     private apiService = inject(ApiService);
     private snackBar = inject(MatSnackBar);
@@ -82,7 +84,6 @@ export class SharePurchasesEffects {
                 this.apiService.deleteSharePurchase(action.id).pipe(
                     map(() => deleteSharePurchaseSuccess({ id: action.id })),
                     catchError(error => {
-                        window.alert('Failed to delete share purchase!');
                         return of(deleteSharePurchaseFailure({ error }));
                     })
                 )

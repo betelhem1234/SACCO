@@ -1,5 +1,10 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { PERIOD_PRESETS, periodWindow, PeriodWindow } from '../../utils/finance-format';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -7,10 +12,13 @@ import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ShareSubscription, SharePurchase, Member } from '@sacco/shared-models';
 import { SubscriptionFormComponent } from '../share-subscription-form/subscription-form.component';
 import { PurchaseFormComponent } from '../share-purchase-form/purchase-form.component';
 import { GenericDetailDialogComponent, DetailDialogData } from '../generic-detail-dialog/generic-detail-dialog.component';
+import { VoucherService } from '../../services/voucher.service';
+import { VoucherDialogComponent } from '../voucher-dialog/voucher-dialog.component';
 import { Store } from '@ngrx/store';
 import { AppState } from '../../models/state.model';
 import { selectAllMembers } from '../../state/members/members.selectors';
@@ -34,7 +42,7 @@ interface PurchaseRow extends SharePurchase {
 @Component({
   selector: 'app-share-purchase',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatTableModule, MatPaginatorModule, MatTabsModule, MatDialogModule, MatTooltipModule],
+  imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, MatTableModule, MatPaginatorModule, MatTabsModule, MatDialogModule, MatTooltipModule],
   templateUrl: './share-purchase.component.html',
   styleUrls: ['./share-purchase.component.css']
 })
@@ -53,6 +61,9 @@ export class SharePurchaseComponent implements OnInit {
   purchaseApprovedDataSource = new MatTableDataSource<PurchaseRow>();
 
   private allMembers: Member[] = [];
+
+  private voucherService = inject(VoucherService);
+  private snackBar = inject(MatSnackBar);
 
   constructor(
     private dialog: MatDialog,
@@ -130,7 +141,7 @@ export class SharePurchaseComponent implements OnInit {
 
   onDeleteSubscription(row: SubscriptionRow) {
     if (!row.id) return;
-    if (confirm(`Delete subscription for "${row.memberName}"?`)) {
+    {
       this.store.dispatch(deleteShareSubscription({ id: row.id }));
     }
   }
@@ -142,21 +153,32 @@ export class SharePurchaseComponent implements OnInit {
 
   onRejectSubscription(row: SubscriptionRow) {
     if (!row.id) return;
-    if (confirm(`Reject subscription for "${row.memberName}"?`)) {
+    {
       this.store.dispatch(rejectShareSubscription({ id: row.id }));
     }
   }
 
   onReverseSubscription(row: SubscriptionRow) {
     if (!row.id) return;
-    if (confirm(`Reverse subscription for "${row.memberName}" back to pending?`)) {
+    {
       this.store.dispatch(reverseShareSubscription({ id: row.id }));
     }
   }
 
   onPrintSubscription(row: SubscriptionRow) {
     if (!row.id) return;
-    window.alert(`Printing CRV for ${row.memberName} - Subscription: ${row.totalAmount}`);
+    this.voucherService.generateVoucher(row.id, 'SHARE_SUBSCRIPTION').subscribe({
+      next: (data: any) => {
+        this.dialog.open(VoucherDialogComponent, {
+          width: '800px',
+          data: data,
+          disableClose: false
+        });
+      },
+      error: (err: any) => {
+        this.snackBar.open('Failed to generate voucher: ' + (err.error?.message || err.message), 'Close', { duration: 3000 });
+      }
+    });
   }
 
   onViewSubscription(row: SubscriptionRow) {
@@ -189,7 +211,7 @@ export class SharePurchaseComponent implements OnInit {
 
   onDeletePurchase(row: PurchaseRow) {
     if (!row.id) return;
-    if (confirm(`Delete purchase for "${row.memberName}"?`)) {
+    {
       this.store.dispatch(deleteSharePurchase({ id: row.id }));
     }
   }
@@ -201,21 +223,36 @@ export class SharePurchaseComponent implements OnInit {
 
   onRejectPurchase(row: PurchaseRow) {
     if (!row.id) return;
-    if (confirm(`Reject purchase for "${row.memberName}"?`)) {
+    {
       this.store.dispatch(rejectSharePurchase({ id: row.id }));
     }
   }
 
   onReversePurchase(row: PurchaseRow) {
     if (!row.id) return;
-    if (confirm(`Reverse purchase for "${row.memberName}" back to pending? This removes its ledger entries.`)) {
+    {
       this.store.dispatch(reverseSharePurchase({ id: row.id }));
     }
   }
 
   onPrintPurchase(row: PurchaseRow) {
+    this.printVoucher(row);
+  }
+
+  printVoucher(row: PurchaseRow) {
     if (!row.id) return;
-    window.alert(`Printing CRV for ${row.memberName} - Purchase: ${row.shareAmount ?? row.totalAmount}`);
+    this.voucherService.generateVoucher(row.id, 'SHARE_PURCHASE').subscribe({
+      next: (data: any) => {
+        this.dialog.open(VoucherDialogComponent, {
+          width: '800px',
+          data: data,
+          disableClose: false
+        });
+      },
+      error: (err: any) => {
+        this.snackBar.open('Failed to generate voucher: ' + (err.error?.message || err.message), 'Close', { duration: 3000 });
+      }
+    });
   }
 
   onViewPurchase(row: PurchaseRow) {

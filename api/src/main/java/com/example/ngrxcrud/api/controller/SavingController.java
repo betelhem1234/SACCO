@@ -3,10 +3,15 @@ package com.example.ngrxcrud.api.controller;
 import com.example.ngrxcrud.api.model.Saving;
 import com.example.ngrxcrud.api.repository.SavingRepository;
 import com.example.ngrxcrud.api.service.SavingService;
+import com.example.ngrxcrud.api.util.SecurityUtil;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.Map;
@@ -23,33 +28,41 @@ public class SavingController {
     private SavingService savingService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('SAVING_READ')")
     public List<Saving> getAllSavings() {
         return savingRepository.findAll();
     }
 
+    @GetMapping("/paged")
+    @PreAuthorize("hasAuthority('SAVING_READ')")
+    public Page<Saving> getSavingsPaged(
+            @PageableDefault(size = 20, sort = "savingDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        return savingRepository.findAll(pageable);
+    }
+
     @PostMapping
+    @PreAuthorize("hasAuthority('SAVING_CREATE')")
     public Saving addSaving(@RequestBody Saving saving) {
-        return savingService.createSaving(saving);
+        return savingService.createSaving(saving, SecurityUtil.currentUserId());
     }
 
     /**
-     * Approve a PENDING saving and post it to the ledger.
-     * Body (optional): { "approvedBy": "<uuid>" }
+     * Approve a PENDING saving. The approver is the authenticated user;
+     * the caller cannot choose who is recorded as the approver.
      */
     @PostMapping("/{id}/approve")
-    public Saving approveSaving(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> body) {
-        UUID approvedBy = body != null && body.containsKey("approvedBy")
-                ? UUID.fromString(body.get("approvedBy"))
-                : currentUserId();
-        return savingService.approveSaving(id, approvedBy);
+    @PreAuthorize("hasAuthority('SAVING_APPROVE')")
+    public Saving approveSaving(@PathVariable UUID id) {
+        return savingService.approveSaving(id, SecurityUtil.currentUserId());
     }
 
     /**
      * Reject a PENDING saving. PENDING → REJECTED, no ledger posting.
      */
     @PostMapping("/{id}/reject")
+    @PreAuthorize("hasAuthority('SAVING_REJECT')")
     public Saving rejectSaving(@PathVariable UUID id) {
-        return savingService.rejectSaving(id);
+        return savingService.rejectSaving(id, SecurityUtil.currentUserId());
     }
 
     /**
@@ -57,16 +70,19 @@ public class SavingController {
      * and tracker contribution so the record can be corrected or rejected.
      */
     @PostMapping("/{id}/reverse")
+    @PreAuthorize("hasAuthority('SAVING_UPDATE')")
     public Saving reverseSaving(@PathVariable UUID id) {
         return savingService.reverseSaving(id);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('SAVING_UPDATE')")
     public Saving updateSaving(@PathVariable UUID id, @RequestBody Saving incoming) {
         return savingService.updateSaving(id, incoming);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('SAVING_DELETE')")
     public void deleteSaving(@PathVariable UUID id) {
         savingService.deleteSaving(id);
     }
@@ -76,16 +92,8 @@ public class SavingController {
      * Each row: { yearMonth, label, requiredAmount, paidAmount, remaining, status }.
      */
     @GetMapping("/{id}/tracker")
+    @PreAuthorize("hasAuthority('SAVING_READ')")
     public List<Map<String, Object>> getTracker(@PathVariable UUID id) {
         return savingService.getTracker(id);
-    }
-
-    private UUID currentUserId() {
-        Authentication auth = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof com.example.ngrxcrud.api.security.UserDetailsImpl user) {
-            return user.getId();
-        }
-        return null;
     }
 }

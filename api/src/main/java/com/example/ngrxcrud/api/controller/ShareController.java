@@ -1,12 +1,19 @@
 package com.example.ngrxcrud.api.controller;
 
+import com.example.ngrxcrud.api.dto.ShareTransferableDto;
+import com.example.ngrxcrud.api.model.ShareHistory;
 import com.example.ngrxcrud.api.model.SharePurchase;
 import com.example.ngrxcrud.api.model.ShareStatus;
 import com.example.ngrxcrud.api.model.ShareSubscription;
 import com.example.ngrxcrud.api.repository.SettingRepository;
 import com.example.ngrxcrud.api.repository.SharePurchaseRepository;
 import com.example.ngrxcrud.api.repository.ShareSubscriptionRepository;
+import com.example.ngrxcrud.api.model.ApprovalTransactionType;
+import com.example.ngrxcrud.api.service.ApprovalLimitService;
 import com.example.ngrxcrud.api.service.JournalEntryService;
+import com.example.ngrxcrud.api.service.NotificationService;
+import com.example.ngrxcrud.api.service.ShareHistoryService;
+import com.example.ngrxcrud.api.util.SecurityUtil;
 
 import jakarta.transaction.Transactional;
 
@@ -15,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,14 +39,24 @@ public class ShareController {
     private SharePurchaseRepository purchaseRepository;
 
     @Autowired
+    private ShareHistoryService shareHistoryService;
+
+    @Autowired
     private SettingRepository settingRepository;
 
     @Autowired
     private JournalEntryService journalEntryService;
 
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired(required = false)
+    private ApprovalLimitService approvalLimitService;
+
     // ---- Subscriptions ----
 
     @GetMapping("/subscriptions")
+
     public List<ShareSubscription> getAllSubscriptions() {
         return subscriptionRepository.findAll();
     }
@@ -47,10 +65,18 @@ public class ShareController {
     @Transactional
     public ShareSubscription addSubscription(@RequestBody ShareSubscription sub) {
         if (sub.getCreatedAt() == null) sub.setCreatedAt(System.currentTimeMillis());
+        if (sub.getRequestedBy() == null) sub.setRequestedBy(SecurityUtil.currentUserId());
         enforceShareSettingsConfigured();
         enforceAuthorizedCapitalForSubscription(sub, null);
         sub.setStatus(requiresApproval() ? ShareStatus.PENDING : ShareStatus.POSTED);
-        return subscriptionRepository.save(sub);
+        ShareSubscription saved = subscriptionRepository.save(sub);
+        if (saved.getStatus() == ShareStatus.PENDING) {
+            notificationService.notifyApprovers("SHARE_APPROVE", "SHARE_SUBSCRIPTION_PENDING",
+                    "Share Subscription pending approval",
+                    "A share subscription of " + saved.getTotalAmount() + " ETB (" + saved.getUnits() + " units) was requested and needs your approval.",
+                    "SHARE", saved.getId());
+        }
+        return saved;
     }
 
     @PutMapping("/subscriptions/{id}")
@@ -100,9 +126,23 @@ public class ShareController {
         enforceShareSettingsConfigured();
         enforceAuthorizedCapitalForSubscription(existing, existing.getId());
         existing.setStatus(ShareStatus.POSTED);
-        existing.setApprovedBy(req != null ? req.getApprovedBy() : null);
+        UUID approverId = req != null && req.getApprovedBy() != null ? req.getApprovedBy() : SecurityUtil.currentUserId();
+        if (approvalLimitService != null && approverId != null) {
+            BigDecimal amt = existing.getTotalAmount() != null ? BigDecimal.valueOf(existing.getTotalAmount()) : BigDecimal.ZERO;
+            approvalLimitService.validateLimit(approverId,
+                    ApprovalTransactionType.SHARE_APPROVE,
+                    amt, existing.getId().toString(), "Share Subscription");
+        }
+        existing.setApprovedBy(approverId);
         existing.setApprovedAt(System.currentTimeMillis());
-        return subscriptionRepository.save(existing);
+        ShareSubscription saved = subscriptionRepository.save(existing);
+        if (saved.getRequestedBy() != null) {
+            notificationService.notifyUser(saved.getRequestedBy(), "SHARE_SUBSCRIPTION_APPROVED",
+                    "Share Subscription approved",
+                    "Your share subscription of " + saved.getTotalAmount() + " ETB (" + saved.getUnits() + " units) was approved.",
+                    "SHARE", saved.getId());
+        }
+        return saved;
     }
 
     @PostMapping("/subscriptions/{id}/reject")
@@ -115,7 +155,16 @@ public class ShareController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only PENDING subscriptions can be rejected");
         }
         existing.setStatus(ShareStatus.REJECTED);
-        return subscriptionRepository.save(existing);
+        existing.setRejectedBy(SecurityUtil.currentUserId());
+        existing.setRejectedAt(System.currentTimeMillis());
+        ShareSubscription saved = subscriptionRepository.save(existing);
+        if (saved.getRequestedBy() != null) {
+            notificationService.notifyUser(saved.getRequestedBy(), "SHARE_SUBSCRIPTION_REJECTED",
+                    "Share Subscription rejected",
+                    "Your share subscription of " + saved.getTotalAmount() + " ETB (" + saved.getUnits() + " units) was rejected.",
+                    "SHARE", saved.getId());
+        }
+        return saved;
     }
 
     @PostMapping("/subscriptions/{id}/reverse")
@@ -138,6 +187,7 @@ public class ShareController {
     @Transactional
     public SharePurchase addPurchase(@RequestBody SharePurchase purchase) {
         if (purchase.getCreatedAt() == null) purchase.setCreatedAt(System.currentTimeMillis());
+        if (purchase.getRequestedBy() == null) purchase.setRequestedBy(SecurityUtil.currentUserId());
         enforceShareSettingsConfigured();
         enforceAuthorizedCapitalForPurchase(purchase, null);
         enforceSubscriptionForPurchase(purchase, null);
@@ -145,6 +195,12 @@ public class ShareController {
         SharePurchase saved = purchaseRepository.save(purchase);
         if (ShareStatus.resolve(saved.getStatus()).postsToLedger()) {
             recordPurchaseJournalEntries(saved);
+            shareHistoryService.createFor(saved);
+        } else {
+            notificationService.notifyApprovers("SHARE_APPROVE", "SHARE_PURCHASE_PENDING",
+                    "Share Purchase pending approval",
+                    "A share purchase of " + saved.getTotalAmount() + " ETB (" + saved.getUnits() + " units) was requested and needs your approval.",
+                    "SHARE", saved.getId());
         }
         return saved;
     }
@@ -176,6 +232,7 @@ public class ShareController {
         if (effective.postsToLedger() && !status.postsToLedger()) {
             journalEntryService.deleteEntriesByTargetId(saved.getId());
             recordPurchaseJournalEntries(saved);
+            shareHistoryService.createFor(saved);
         }
         return saved;
     }
@@ -190,6 +247,7 @@ public class ShareController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Posted purchases cannot be deleted");
         }
         journalEntryService.deleteEntriesByTargetId(id);
+        shareHistoryService.deleteForTarget(id);
         purchaseRepository.deleteById(id);
     }
 
@@ -211,10 +269,24 @@ public class ShareController {
         enforceAuthorizedCapitalForPurchase(existing, existing.getId());
         enforceSubscriptionForPurchase(existing, existing.getId());
         existing.setStatus(ShareStatus.POSTED);
-        existing.setApprovedBy(req != null ? req.getApprovedBy() : null);
+        UUID approverId = req != null && req.getApprovedBy() != null ? req.getApprovedBy() : SecurityUtil.currentUserId();
+        if (approvalLimitService != null && approverId != null) {
+            BigDecimal amt = existing.getTotalAmount() != null ? BigDecimal.valueOf(existing.getTotalAmount()) : BigDecimal.ZERO;
+            approvalLimitService.validateLimit(approverId,
+                    ApprovalTransactionType.SHARE_APPROVE,
+                    amt, existing.getId().toString(), "Share Purchase");
+        }
+        existing.setApprovedBy(approverId);
         existing.setApprovedAt(System.currentTimeMillis());
         SharePurchase saved = purchaseRepository.save(existing);
         recordPurchaseJournalEntries(saved);
+        shareHistoryService.createFor(saved);
+        if (saved.getRequestedBy() != null) {
+            notificationService.notifyUser(saved.getRequestedBy(), "SHARE_PURCHASE_APPROVED",
+                    "Share Purchase approved",
+                    "Your share purchase of " + saved.getTotalAmount() + " ETB (" + saved.getUnits() + " units) was approved.",
+                    "SHARE", saved.getId());
+        }
         return saved;
     }
 
@@ -228,7 +300,16 @@ public class ShareController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only PENDING purchases can be rejected");
         }
         existing.setStatus(ShareStatus.REJECTED);
-        return purchaseRepository.save(existing);
+        existing.setRejectedBy(SecurityUtil.currentUserId());
+        existing.setRejectedAt(System.currentTimeMillis());
+        SharePurchase saved = purchaseRepository.save(existing);
+        if (saved.getRequestedBy() != null) {
+            notificationService.notifyUser(saved.getRequestedBy(), "SHARE_PURCHASE_REJECTED",
+                    "Share Purchase rejected",
+                    "Your share purchase of " + saved.getTotalAmount() + " ETB (" + saved.getUnits() + " units) was rejected.",
+                    "SHARE", saved.getId());
+        }
+        return saved;
     }
 
     @PostMapping("/purchases/{id}/reverse")
@@ -245,6 +326,7 @@ public class ShareController {
                     "Transfer-linked purchases cannot be reversed; reverse the share transfer instead");
         }
         journalEntryService.deleteEntriesByTargetId(id);
+        shareHistoryService.deleteForTarget(id);
         existing.setStatus(ShareStatus.PENDING);
         return purchaseRepository.save(existing);
     }
@@ -460,4 +542,37 @@ public class ShareController {
                             + round2(subscribed) + " (remaining after current purchases: " + round2(remaining) + ").");
         }
     }
+
+    // ---- Share History / Transferable holdings ----
+
+    /** Returns all POSTED positive share purchases for a member (used by transfer UI) */
+    @GetMapping("/purchases/member/{memberId}")
+    public List<SharePurchase> getPurchasesByMember(@PathVariable UUID memberId) {
+        return purchaseRepository.findByMemberIdAndStatus(memberId, ShareStatus.POSTED)
+                .stream()
+                .filter(p -> p.getUnits() != null && p.getUnits() > 0)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    /** Returns POSTED positive holdings with the units still transferable per purchase */
+    @GetMapping("/transferable/member/{memberId}")
+    public List<ShareTransferableDto> getTransferableSharesByMember(@PathVariable UUID memberId) {
+        return purchaseRepository.findByMemberIdAndStatus(memberId, ShareStatus.POSTED)
+                .stream()
+                .filter(p -> p.getUnits() != null && p.getUnits() > 0)
+                .map(p -> new ShareTransferableDto(
+                        p.getId(), p.getMemberId(), p.getPurchaseDate(),
+                        p.getUnits(), p.getTotalAmount(),
+                        shareHistoryService.getRemainingUnits(p.getId())))
+                .filter(dto -> dto.getRemainingUnits() != null && dto.getRemainingUnits() > 0)
+                .sorted(java.util.Comparator.comparing(ShareTransferableDto::getPurchaseDate))
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    /** Returns full share_history for a member */
+    @GetMapping("/history/member/{memberId}")
+    public List<ShareHistory> getShareHistoryByMember(@PathVariable UUID memberId) {
+        return shareHistoryService.historyForMember(memberId);
+    }
 }
+

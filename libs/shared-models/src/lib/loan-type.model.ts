@@ -21,5 +21,8 @@ export interface SharedLoanType {
     description?: string;
     loanCode?: number;
     loanTerm?: 'ShortTerm' | 'MediumTerm' | 'LongTerm';
+    loanCategory?: 'NORMAL' | 'DUNIA';
+    savingInterestTax?: number;
+    commissionRate?: number;
     createdAt?: number;
 }

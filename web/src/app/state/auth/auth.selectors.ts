@@ -18,6 +18,11 @@ export const selectRoles = createSelector(
     (user) => user?.roles || []
 );
 
+export const selectPermissions = createSelector(
+    selectAuthState,
+    (state: AuthState) => state.permissions
+);
+
 export const selectAuthError = createSelector(
     selectAuthState,
     (state: AuthState) => state.error

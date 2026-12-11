@@ -38,6 +38,27 @@ public class AuthController {
         return ResponseEntity.ok(jwtResponse);
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<?> me() {
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (principal instanceof UserDetailsImpl userDetails) {
+            return ResponseEntity.ok(java.util.Map.of(
+                    "id", userDetails.getId().toString(),
+                    "username", userDetails.getUsername(),
+                    "email", userDetails.getEmail(),
+                    "roles", userDetails.getAuthorities().stream()
+                            .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                            .filter(a -> a.startsWith("ROLE_"))
+                            .toList(),
+                    "permissions", userDetails.getAuthorities().stream()
+                            .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                            .filter(a -> !a.startsWith("ROLE_"))
+                            .toList()));
+        }
+        return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+                .body(new MessageResponse("Not authenticated"));
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<?> refreshtoken(@Valid @RequestBody TokenRefreshRequest request) {
         String requestRefreshToken = request.getRefreshToken();
@@ -57,12 +78,18 @@ public class AuthController {
                 .orElseThrow(() -> new RuntimeException("Refresh token is not in database!"));
     }
 
+    @Autowired
+    private com.example.ngrxcrud.api.service.AuditService auditService;
+
     @PostMapping("/logout")
     public ResponseEntity<?> logoutUser() {
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        if (principal instanceof UserDetailsImpl) {
-            UUID userId = ((UserDetailsImpl) principal).getId();
+        if (principal instanceof UserDetailsImpl userDetails) {
+            UUID userId = userDetails.getId();
             refreshTokenService.deleteByUserId(userId);
+            auditService.logFull(userId, userDetails.getEmail(), null, "LOGOUT", "AUTH",
+                    "User", userId.toString(), "User logged out (" + userDetails.getEmail() + ")",
+                    null, null, "SUCCESS", null);
         }
         return ResponseEntity.ok(new MessageResponse("Log out successful!"));
     }

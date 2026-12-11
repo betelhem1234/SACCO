@@ -9,4 +9,6 @@ public interface LoanScheduleRepository extends JpaRepository<LoanSchedule, UUID
     List<LoanSchedule> findByLoanIdOrderByInstallmentNo(UUID loanId);
 
     List<LoanSchedule> findByLoanIdAndStatusNot(UUID loanId, String status);
+
+    void deleteByLoanId(UUID loanId);
 }

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
 import { map, mergeMap, catchError, tap, switchMap } from 'rxjs/operators';
@@ -13,6 +14,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class ShareTransfersEffects {
+    private toastService = inject(ToastService);
     private actions$ = inject(Actions);
     private apiService = inject(ApiService);
 
@@ -35,7 +37,6 @@ export class ShareTransfersEffects {
                 this.apiService.addShareTransfer(action.shareTransfer).pipe(
                     map((shareTransfer: ShareTransfer) => addShareTransferSuccess({ shareTransfer })),
                     catchError(error => {
-                        window.alert('Failed to record share transfer!');
                         return of(addShareTransferFailure({ error }));
                     })
                 )
@@ -46,17 +47,7 @@ export class ShareTransfersEffects {
     updateShareTransfer$ = createEffect(() =>
         this.actions$.pipe(
             ofType(updateShareTransfer),
-            mergeMap(action => {
-                const id = action.shareTransfer.id;
-                if (!id) return of(updateShareTransferFailure({ error: new Error('Missing share transfer id') }));
-                return this.apiService.updateShareTransfer(id, action.shareTransfer).pipe(
-                    map((shareTransfer: ShareTransfer) => updateShareTransferSuccess({ shareTransfer })),
-                    catchError(error => {
-                        window.alert('Failed to update share transfer!');
-                        return of(updateShareTransferFailure({ error }));
-                    })
-                );
-            })
+            mergeMap(() => of(updateShareTransferFailure({ error: new Error('Share transfer edit is not supported. Delete and re-create.') })))
         )
     );
 
@@ -67,7 +58,6 @@ export class ShareTransfersEffects {
                 this.apiService.deleteShareTransfer(action.id).pipe(
                     map(() => deleteShareTransferSuccess({ id: action.id })),
                     catchError(error => {
-                        window.alert('Failed to delete share transfer!');
                         return of(deleteShareTransferFailure({ error }));
                     })
                 )

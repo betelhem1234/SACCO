@@ -1,7 +1,13 @@
 import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
 import { Store } from '@ngrx/store';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { PERIOD_PRESETS, periodWindow, PeriodWindow } from '../../utils/finance-format';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -30,7 +36,7 @@ export interface EnrichedLoanRequest extends LoanRequest {
   selector: 'app-loan-request-list',
   standalone: true,
   imports: [
-    CommonModule,
+    CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatTableModule,
@@ -46,6 +52,53 @@ export class LoanRequestListComponent implements OnInit, AfterViewInit {
   requests$!: Observable<EnrichedLoanRequest[]>;
   members$!: Observable<Member[]>;
   loanTypes$!: Observable<SharedLoanType[]>;
+
+
+  // Filters
+  searchText = '';
+  presetId = 'all';
+  presets = PERIOD_PRESETS;
+  customStartDate = '';
+  customEndDate = '';
+  
+  allRequests: EnrichedLoanRequest[] = [];
+  
+  getFilterWindow(): PeriodWindow {
+    if (this.presetId === 'custom') {
+      const from = this.customStartDate ? new Date(this.customStartDate).getTime() : null;
+      let to = this.customEndDate ? new Date(this.customEndDate).getTime() : null;
+      if (to) {
+        to = to + 24 * 60 * 60 * 1000 - 1; 
+      }
+      return { from, to };
+    }
+    return periodWindow(this.presetId);
+  }
+
+  applyFilters() {
+    const w = this.getFilterWindow();
+    const txt = this.searchText.toLowerCase().trim();
+
+    const filtered = this.allRequests.filter(s => {
+      const d = s.createdAt || 0;
+      if (w.from != null && d < w.from) return false;
+      if (w.to != null && d > w.to) return false;
+      if (txt) {
+        const str = `${s.memberName} ${s.status} ${s.loanTypeName} ${s.purpose || ''}`.toLowerCase();
+        if (!str.includes(txt)) return false;
+      }
+      return true;
+    });
+
+    this.dataSource.data = filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    if (this.paginator) this.dataSource.paginator = this.paginator;
+    if (this.sort) this.dataSource.sort = this.sort;
+  }
+
+  onFilterChange() {
+    this.applyFilters();
+  }
 
   displayedColumns: string[] = ['date', 'member', 'loanType', 'amount', 'months', 'status', 'actions'];
   dataSource = new MatTableDataSource<EnrichedLoanRequest>();
@@ -73,9 +126,8 @@ export class LoanRequestListComponent implements OnInit, AfterViewInit {
 
     this.requests$.subscribe(reqs => {
       // Sort by createdAt descending
-      this.dataSource.data = [...(reqs ?? [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      this.dataSource.paginator = this.paginator;
-      this.dataSource.sort = this.sort;
+      this.allRequests = reqs ?? [];
+      this.applyFilters();
     });
   }
 
@@ -109,9 +161,11 @@ export class LoanRequestListComponent implements OnInit, AfterViewInit {
   }
 
   onApprove(requestId: string) {
-    if (confirm('Are you sure you want to approve this loan request?')) {
-      // We pass a dummy approvedBy UUID or we could leave it undefined since api service sets it if available
-      this.store.dispatch(approveLoanRequest({ requestId, approvedBy: '00000000-0000-0000-0000-000000000001' }));
-    }
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, { data: { title: 'Approve Loan', message: 'Approve this loan request?', confirmText: 'Approve' } });
+    dialogRef.afterClosed().subscribe(res => {
+      if (res) {
+        this.store.dispatch(approveLoanRequest({ requestId, approvedBy: '00000000-0000-0000-0000-000000000001' }));
+      }
+    });
   }
 }

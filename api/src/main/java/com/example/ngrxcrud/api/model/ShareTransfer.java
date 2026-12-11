@@ -6,10 +6,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -45,4 +47,7 @@ public class ShareTransfer {
 
     @Column(name = "created_at", nullable = false)
     private Long createdAt;
+
+    @Transient
+    private List<ShareTransferLine> transferLines;
 }

@@ -36,11 +36,24 @@ public class AuthService {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private AuditService auditService;
+
     public JwtResponse authenticateUser(LoginRequest loginRequest) {
         User user = userRepository.findByEmail(loginRequest.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElse(null);
+
+        if (user == null) {
+            auditService.logFull(null, loginRequest.getEmail(), null, "LOGIN", "AUTH",
+                    "User", null, "Failed login attempt: User not found with email " + loginRequest.getEmail(),
+                    null, null, "FAILED", null);
+            throw new RuntimeException("User not found");
+        }
 
         if (user.getStatus() == com.example.ngrxcrud.api.model.UserStatus.LOCKED) {
+            auditService.logFull(user.getId(), user.getEmail(), user.getFullName(), "LOGIN", "AUTH",
+                    "User", user.getId().toString(), "Failed login attempt: Account locked due to excessive failed attempts",
+                    null, null, "FAILED", null);
             throw new RuntimeException("Account is locked due to too many failed login attempts");
         }
 
@@ -53,23 +66,42 @@ public class AuthService {
 
             UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
-            List<String> roles = userDetails.getAuthorities().stream()
+            List<String> authorities = userDetails.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
+                    .collect(Collectors.toList());
+            List<String> roles = authorities.stream()
+                    .filter(a -> a.startsWith("ROLE_"))
+                    .collect(Collectors.toList());
+            List<String> permissions = authorities.stream()
+                    .filter(a -> !a.startsWith("ROLE_"))
                     .collect(Collectors.toList());
 
             // Reset failed login attempts on success
             userService.resetFailedLoginAndSetLastLogin(user);
 
-            return new JwtResponse(jwt, "refresh-token-placeholder",
+            // Log successful login
+            auditService.logFull(user.getId(), user.getEmail(), user.getFullName(), "LOGIN", "AUTH",
+                    "User", user.getId().toString(), "User logged in successfully (" + user.getEmail() + ")",
+                    null, null, "SUCCESS", null);
+
+            JwtResponse response = new JwtResponse(jwt, "refresh-token-placeholder",
                     userDetails.getId().toString(),
                     userDetails.getUsername(),
                     userDetails.getEmail(),
                     roles);
+            response.setPermissions(permissions);
+            return response;
         } catch (AuthenticationException e) {
             userService.incrementFailedLogin(user);
+            auditService.logFull(user.getId(), user.getEmail(), user.getFullName(), "LOGIN", "AUTH",
+                    "User", user.getId().toString(), "Failed login attempt: Bad credentials for " + user.getEmail(),
+                    null, null, "FAILED", null);
             throw new RuntimeException("Bad credentials");
         } catch (Exception e) {
             log.error("Unexpected error during login for {}", loginRequest.getEmail(), e);
+            auditService.logFull(user.getId(), user.getEmail(), user.getFullName(), "LOGIN", "AUTH",
+                    "User", user.getId().toString(), "Unexpected error during login: " + e.getMessage(),
+                    null, null, "FAILED", null);
             throw new RuntimeException("Unexpected error during login");
         }
     }
